@@ -37,9 +37,13 @@
 |---|---|
 | Taxonomy | AC-1 |
 | Benchmark | AC-2, AC-3 |
-| ID / phone / email / card / bank / secrets | AC-4..AC-9 |
+| Thai national ID: 13 digits, mod-11 checksum (`(11 - sum(d_i*(13-i), i=1..12) mod 11) mod 10 == d13`); accept spaced/dashed `X-XXXX-XXXXX-XX-X` and Thai digits (๐-๙). Checksum cuts false positives. | AC-4 |
+| Thai mobile numbers: `0[689]x-xxx-xxxx`, `+66`/`66` forms, separators; landline `02`, `0[3-7]x`. | AC-5 |
+| Bank account / PromptPay (phone or ID), credit card (Luhn), passport, email, Thai-script and Arabic digits, zero-width/space obfuscation. | AC-8, AC-7, AC-6, AC-4 (passport, PromptPay, zero-width obfuscation: out of scope per D-2) |
+| Secrets: AWS keys (`AKIA…`), GitHub tokens (`ghp_`), JWT, private-key PEM headers, generic API-key assignments, Bearer tokens. | AC-9 (JWT, generic API-key, Bearer: out of scope per D-2; OpenAI/Stripe keys and connection strings added by user) |
 | ReDoS safety | AC-10 |
-| API, profiles, masking | AC-11..AC-15 |
+| API `POST /v1/guard/input`: request `{text, profile?}`, response `{action, profile, findings[{category,start,end,severity}], latency_ms}`. Never echo or log raw matched values (return offsets/masked preview only). Size limit on `text`, 422 on bad input, `/healthz`. | AC-11, AC-15, AC-16, AC-17 (the user's response shape governs: request_id, action, latency_ms, detections[{type,confidence,span}], sanitized_text, mask_map) |
+| Profiles, masking | AC-12..AC-14 |
 | Health, audit, privacy | AC-16, AC-17 |
 | DoD metrics, one command | AC-18..AC-22 |
 | Docker | AC-21 |

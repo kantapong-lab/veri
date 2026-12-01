@@ -12,6 +12,7 @@ base: main
 route: feature · intake: 0 asked
 owner: both
 next: setup done · Orchestrator · run next.mjs step
+gate 2b passed · user: "Approve" · 2026-12-01
 
 ## Decisions in force
 none
