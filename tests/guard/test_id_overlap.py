@@ -7,6 +7,9 @@ from veri.detectors.thai_id import checksum_ok
 from veri.guard import Action, Profile, guard
 from veri.guard.masking import restore
 
+REPORTED_PHONE = "(081) 234 5678 000008"
+REPORTED_EMAIL = "1001 000 000000@example.com"
+INTL_PHONE_THEN_ID = "+66 81 234 5678 00"
 PHONE_THEN_ID = "(089) 765 4321 000001"
 ID_THEN_EMAIL = "3071 000 000006@example.net"
 ID_INSIDE_EMAIL = "1582.000.000006@example.com"
@@ -16,14 +19,32 @@ CARD_EMAIL_ID = "3071 000 000006_4012888888881881@example.net"
 
 
 @pytest.mark.parametrize(
-    "digits", ["7654321000001", "3071000000006", "1582000000006", "7315000000000"]
+    "digits",
+    [
+        "2345678000008",
+        "1001000000000",
+        "6681234567800",
+        "7654321000001",
+        "3071000000006",
+        "1582000000006",
+        "7315000000000",
+    ],
 )
 def test_synthetic_values_pass_the_checksum(digits):
     assert checksum_ok(digits)
 
 
 @pytest.mark.parametrize(
-    "value", [PHONE_THEN_ID, ID_THEN_EMAIL, ID_INSIDE_EMAIL, PHONE_ID_EMAIL]
+    "value",
+    [
+        REPORTED_PHONE,
+        REPORTED_EMAIL,
+        INTL_PHONE_THEN_ID,
+        PHONE_THEN_ID,
+        ID_THEN_EMAIL,
+        ID_INSIDE_EMAIL,
+        PHONE_ID_EMAIL,
+    ],
 )
 def test_overlap_is_masked_as_one_thai_id(value):
     text = f"ref: {value} ok"
