@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step 4 · round 5
+Updated: step 4 · round 6
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -29,7 +29,9 @@ None.
 - step 6 r2-r4: reviewer approved r4 (comments closed, Docker not built, user tests it) [6-r4]
 - human gate: user rejected 2026-12-01, wants holdout_v1 (1,002 blind rows) before accepting; tooling e84d0e2, data 31dda77, fixes 723d896
 - step 4 r5: holdout tooling done, commit e84d0e2; 338 tests pass, veri-verify exit 0; no holdout data written [4-r5]
+- step 4 r6: Fixes committed 723d896; 410 tests pass, veri-verify exit 0. One holdout run: PHONE F1 0.918 and BANK F1 0.874 still und [4-r6]
 
 [4-r4]: rounds/4-r4.md
 [6-r4]: rounds/6-r4.md
 [4-r5]: rounds/4-r5.md
+[4-r6]: rounds/4-r6.md
