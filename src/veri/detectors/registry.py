@@ -1,4 +1,4 @@
-"""Run every detector, union overlaps around regrouped Thai IDs, then resolve by priority."""
+"""Run every detector, union overlaps around Thai IDs, then resolve by priority."""
 from __future__ import annotations
 
 from .bank_account import BankAccountDetector
@@ -7,7 +7,7 @@ from .email import EmailDetector
 from .phone import PhoneDetector
 from .public_key import drop_public_material
 from .secrets import SecretDetector
-from .thai_id import ThaiIdDetector, regrouped_spans
+from .thai_id import ThaiIdDetector
 from .types import Detection, DetectionType, Detector
 
 DETECTORS: tuple[Detector, ...] = (
@@ -48,16 +48,11 @@ def _union(cluster: list[Detection]) -> Detection:
     return Detection(top.type, cluster[0].start, end, top.confidence)
 
 
-def merge_regrouped_ids(
-    detections: list[Detection], regrouped: set[tuple[int, int]]
-) -> list[Detection]:
-    """Union each cluster holding a THAI_ID at a regrouped span; keep the rest as they are."""
+def merge_id_overlaps(detections: list[Detection]) -> list[Detection]:
+    """Union each cluster holding a THAI_ID; keep the rest as they are."""
     out: list[Detection] = []
     for cluster in _clusters(detections):
-        if any(
-            d.type is DetectionType.THAI_ID and (d.start, d.end) in regrouped
-            for d in cluster
-        ):
+        if any(d.type is DetectionType.THAI_ID for d in cluster):
             out.append(_union(cluster))
         else:
             out.extend(cluster)
@@ -81,4 +76,4 @@ def scan(text: str) -> list[Detection]:
     for det in DETECTORS:
         found.extend(det.scan(text))
     visible = drop_public_material(text, found)
-    return resolve(merge_regrouped_ids(visible, regrouped_spans(text)))
+    return resolve(merge_id_overlaps(visible))

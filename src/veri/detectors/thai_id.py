@@ -48,12 +48,6 @@ def _second_pass_spans(norm: str) -> set[tuple[int, int]]:
     return {m.span() for m in _CHAIN.finditer(norm) if _chain_is_id(m.group())}
 
 
-def regrouped_spans(text: str) -> set[tuple[int, int]]:
-    """Spans of IDs that only the second pass finds."""
-    norm = normalize(text)
-    return _second_pass_spans(norm) - _first_pass_spans(norm)
-
-
 class ThaiIdDetector:
     type = DetectionType.THAI_ID
 

@@ -25,15 +25,15 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 
 `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE` (highest first). A lower-priority span that overlaps a kept one is dropped, so masking never nests.
 
-One exception applies first, to a `THAI_ID` found only through the other-grouping form (not 1-4-5-2-1). It and every match overlapping it, directly or through a chain of overlaps, become one detection over the union of their spans, so no matched part stays visible. The union is `THAI_ID`, unless it contains a `SECRET` or `CREDIT_CARD` match: then it takes that type (`SECRET` first) and stays `BLOCK`. Spans that only touch are not merged. A 1-4-5-2-1 `THAI_ID` follows the priority rule alone.
+One exception applies first, to every `THAI_ID` (either grouping form). It and every match overlapping it, directly or through a chain of overlaps, become one detection over the union of their spans, so no matched part stays visible. The union is `THAI_ID`, unless it contains a `SECRET` or `CREDIT_CARD` match: then it takes that type (`SECRET` first) and stays `BLOCK`. Spans that only touch are not merged. Overlaps in a group without a `THAI_ID` follow the priority rule alone.
 
 ## Known limitations (Phase 1)
 
 - Spans are Unicode code points; UTF-16 clients must convert.
 - A card number written with groups shorter than 3 digits (except the last) is not detected.
 - A Thai ID in a grouping other than 1-4-5-2-1 is missed when another number joins its chain through spaces, `-` or `.` (for example a list number before it, or a count after it).
-- Unrelated numbers that form a 13-digit chain and pass the Thai ID checksum (about 1 in 10) are reported as `THAI_ID`: dotted or spaced identifiers, a date followed by a time, or a phone or account number next to another number. An `EMAIL`, `PHONE` or `BANK_ACCOUNT` match overlapping such a chain is merged into the `THAI_ID` span (see Overlap priority), so the masked span can be longer than 13 digits.
-- A 1-4-5-2-1 `THAI_ID` that overlaps an `EMAIL` (for example an ID followed directly by `@` and a domain) replaces it, leaving the rest of the address unmasked.
+- Unrelated numbers that form a 13-digit chain and pass the Thai ID checksum (about 1 in 10) are reported as `THAI_ID`: dotted or spaced identifiers, a date followed by a time, or a phone or account number next to another number.
+- An `EMAIL`, `PHONE` or `BANK_ACCOUNT` match overlapping any `THAI_ID` is merged into the `THAI_ID` span (see Overlap priority), so the masked span can be longer than the ID, for example a whole address whose local part is an ID.
 - A 13-digit number that does not start with `0`, fails the Thai ID checksum but passes Luhn (about 1 in 10 barcodes, millisecond timestamps or similar numbers) is reported as `CREDIT_CARD`. This also applies to adjacent number groups that add up to 13 digits. Phone numbers written with `+66` or `66` followed by more digits can match the same way.
 - The leading-`0` rule applies to the first digit of a card candidate, and a candidate can begin at a later group. So a grouped `0X` phone followed by enough digit groups to reach 13 digits from its second group (for example `081-234-5678 005 007` or `02-123-4567 000009`) can still be reported as `CREDIT_CARD` from that group, which also hides the `PHONE` match.
 - A phone number written together with extra digits as one unseparated run is not reported as `PHONE`.
