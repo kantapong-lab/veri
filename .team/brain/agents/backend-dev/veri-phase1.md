@@ -64,3 +64,20 @@
 - Files: `src/veri/detectors/registry.py`, `thai_id.py`, `tests/guard/test_id_overlap.py`, `tests/detectors/test_redos.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
 - Now stale, architect-owned: `contract/detectors.md` line 76 and `contract/limitations.md` line 27 (D-40 behaviour). `ac-tests-be.md` not refreshed (changes file).
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 13, branch be/veri-phase1 (e9b84bb, 7870dbe)
+
+- Done: user decision V-8. The union rule now covers every `THAI_ID`, first pass included. `merge_regrouped_ids` became `merge_id_overlaps(detections)`; `regrouped_spans` removed. The test pinning D-43 was deleted.
+- Tests: the two `@example.com` inputs and the two first-pass BLOCK overlaps (secret, card) failed on the old behaviour before the change. The two BLOCK cases already blocked before; they failed on the reported type or span only. After: `uv run veri-verify` exit 0, 659 tests.
+- Decisions: D-45 (supersedes D-43). D-42 and D-44 stand.
+- Dev numbers on holdout_v1, unverified, not DoD, before -> after: THAI_ID F1 0.998 -> 0.998, PHONE 0.996 -> 0.996, EMAIL 0.993 -> 0.993, BANK_ACCOUNT 0.999 -> 0.999, hard-negative FPR 0.013 -> 0.013 (4/300). The `veri-eval` output is identical. Labels unchanged.
+- Report only, not changed: parts still visible under `strict_pdpa` (action `MASK`) in groups without a `THAI_ID`. Found with a 400k random-input probe plus hand examples (synthetic, not exhaustive):
+  - `EMAIL` over `PHONE`: `081 234 5678@example.com` -> `081 234 [EMAIL_1]` (same for `02 123 4567@...` and `+66 81 234 5678@...`).
+  - `EMAIL` over `BANK_ACCOUNT`: `บัญชี 123 456 7890@example.com` -> `บัญชี 123 456 [EMAIL_1]`.
+  - `BANK_ACCOUNT` over `PHONE`: `โอน 0830 084680 6404` -> `โอน [BANK_ACCOUNT_1] 6404`.
+  - `BANK_ACCOUNT` over `BANK_ACCOUNT` (two groupings of one chain): `บัญชี 123 456 008500 4` -> `บัญชี [BANK_ACCOUNT_1] 4`.
+  - Any overlap that keeps a `SECRET` or `CREDIT_CARD` blocks with empty output, so nothing is visible; the dropped match is only missing from the reported spans.
+  - Under `monitor` the text is unchanged by design.
+- Files: `src/veri/detectors/registry.py`, `thai_id.py`, `tests/guard/test_id_overlap.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Still stale, architect-owned: `contract/detectors.md` line 76 and `contract/limitations.md` line 27 (D-40 behaviour; V-8 widens the gap).
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
