@@ -1,6 +1,12 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
-## Newest 2026-12-01: holdout_v2 generated, UNVERIFIED, never scored
+## Final 2026-12-01: holdout_v2 scored ONCE, DoD FAILED (supersedes everything below)
+- All 1,002 rows verified by KantaP (no label changed). Scored at HEAD 24bfbd7 (code = be 31bf0ab); full output holdout-v2-eval.txt, exit 1.
+- Fail: BANK_ACCOUNT F1 0.912 < 0.92; hard-negative FPR 0.033 (10/300) >= 0.03. Pass: THAI_ID .988, PHONE .950, EMAIL 1.000, CREDIT_CARD .947, SECRET .944.
+- DO NOT rerun on v2, edit its labels, read its failing rows or tune from this result. Any fix from it makes v2 a dev set; a DoD claim then needs a blind, verified holdout_v3.
+- Waiting on the user: accept the shortfall as the Phase 1 result, or fix and build v3. Human gate unanswered. Later: whether veri-verify should include the verified holdout (it still runs v1 and the regression set).
+
+## Older: holdout_v2 generated, unverified
 - data/holdout_v2.jsonl (1,002 rows, 450/150/300/102, verified=false) from 6 blind writers (brief holdout-v2-brief.md). Assembled with scripts/build_holdout.py with SPLIT overridden to holdout_v2; no detector was run on it.
 - DO NOT run veri-eval, a detector or any tuning on v2, and let no dev agent read it, until the user has verified labels. Code is frozen at be head 31bf0ab.
 - Review files: holdout-v2-review/ (00-flagged.md first: 8 hard negatives whose digits pass a checksum). Never set verified=true without the user's own statement and reviewer name.
