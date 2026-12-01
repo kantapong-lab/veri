@@ -30,3 +30,11 @@
 - PM follow-up, limitation not blocker: checksum-valid ID outside 1-4-5-2-1 grouping is not detected (grouping in contract since r1, V-1 is about card precedence); AC-4 unchanged
 - BE follow-ups, not blockers: README.md missing; `veri-eval` does not check `verified_by`; `verify.py:40` note predates D-28; docs/taxonomy.md cites ADR 0002 for detector rules it does not hold
 - ADR 0001 "DoD only after review" is narrowed by D-28, not contradicted; no new ADR
+
+## 2026-12-01 round 3 follow-up (user decided B-24 and D-36)
+- Aligned with `be/veri-phase1` 5d7d8eb (static read, no tests run): contract.md, detectors, limitations, ac-map, AC-4
+- B-24 closed: only the five exact connection passwords are exempt; code matches. AC-9 already said so
+- D-36 (user) replaces the architect r3 limitation of the same id: second-pass THAI_ID; code matches
+- New limitations: unusually grouped ID next to another number missed; second-pass THAI_ID replaces PHONE or BANK_ACCOUNT (D-40), leaving `+` of `+66` or a parenthesised prefix unmasked; checksum-passing unrelated chains over-mask
+- ReDoS rule reworded: the ID chain pattern is unbounded but over disjoint classes
+- D-34 dropped (its conflict is closed); no open blocker; diagrams: none needed (no component or datastore change)

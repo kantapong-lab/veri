@@ -7,12 +7,12 @@ Paths are under `src/veri/` unless noted. Part files: [detectors](detectors.md),
 | AC-1 | `docs/taxonomy.md`, columns id, severity, PDPA relevance, example, validator, `monitor` action, `strict_pdpa` action; values from [detectors](detectors.md) and ADR 0001 | BE writes the doc (owner BE) |
 | AC-2 | [schemas](schemas.md) datasets, row fields, holdout fields | `scripts/build_benchmark.py` writes `data/regression_unit.jsonl`; `eval/benchmark.py` validates; test loads all 500 lines |
 | AC-3 | [schemas](schemas.md) tags, regression floors, data rules | `check_floors` in `eval/benchmark.py`, called by the generator and tests |
-| AC-4 | [detectors](detectors.md) `THAI_ID` row, normalization | `detectors/thai_id.py`, `normalize.py` |
+| AC-4 | [detectors](detectors.md) THAI_ID (two passes), normalization, Overlap | `detectors/thai_id.py`, `normalize.py` |
 | AC-5 | [detectors](detectors.md) PHONE, digit boundary rule | `detectors/phone.py` |
 | AC-6 | [detectors](detectors.md) EMAIL, Public keys | `detectors/email.py`, `public_key.py` |
 | AC-7 | [detectors](detectors.md) CREDIT_CARD | `detectors/credit_card.py` |
 | AC-8 | [detectors](detectors.md) BANK_ACCOUNT | `detectors/bank_account.py`, `bank_cues.py` |
-| AC-9 | [detectors](detectors.md) SECRET, Public keys (open B-24) | `detectors/secrets.py`, `public_key.py`, `registry.py` |
+| AC-9 | [detectors](detectors.md) SECRET, Public keys | `detectors/secrets.py`, `public_key.py`, `registry.py` |
 | AC-10 | [detectors](detectors.md) ReDoS rule | `tests/detectors/` adversarial inputs, each under 100 ms |
 | AC-11 | [guard-input](endpoints/guard-input.md) response | `api/routes.py`, `api/schemas.py`, `guard/service.py` |
 | AC-12 | [guard-input](endpoints/guard-input.md) profile tables, placeholders, restore rule | `guard/profiles.py`, `guard/masking.py` |

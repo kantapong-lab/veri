@@ -8,7 +8,8 @@ Rules: [detectors](detectors.md). "Leak" means the value passes unmasked and unb
 | Bank context is wide (60 before, 40 after, across lines) and counts misspelled keywords | possible false positives | D-15..D-30 approval |
 | Unusual grouping with only a weak cue, for example `โอน 1234-567-890`, is not detected | leak | same |
 | Emails in SCP or URL userinfo forms are not detected, including `a@example.com:pa/ss`, `https://a.test;alice@example.com` and Thai text glued between a URL and an address | leak | same (D-19) |
-| Connection passwords `password`, `passwd`, `changeme`, `example`, `dummy` are treated as placeholders | leak if real | same (D-19) |
+| A connection string whose whole password is `password`, `passwd`, `changeme`, `example` or `dummy` is treated as a placeholder | leak if real | D-19, B-24 |
+| An ID in a grouping other than 1-4-5-2-1 is missed when another number follows it on the same line, joined by spaces, dashes or dots | leak | D-36 |
 | A phone extension stays unmasked | partial leak | same (D-20) |
 | Only emails are suppressed beside public keys, so some real public keys are masked or blocked | over-mask | V-5 |
 | An email placed as the comment of a structurally valid SSH key line passes | leak | V-5 (only `EMAIL` may be suppressed there) |
@@ -22,11 +23,10 @@ Rules: [detectors](detectors.md). "Leak" means the value passes unmasked and unb
 - A chunked body without `Content-Length` is not size-checked by the middleware; the text limit still applies
 - `python:3.11-slim` is not pinned by digest
 
-## Open, awaiting a user decision (not accepted)
-- B-24: the code also treats a connection password as a placeholder when it merely CONTAINS `your`, `example`, `dummy`, `changeme` or `placeholder`, or repeats one character 6+ times (`postgres://u:Zk9yourQ7@db/x` passes). Leak
-
 ## Further behaviour, not individually put to the user
-- A checksum-valid 13-digit number grouped other than 1-4-5-2-1 is not reported as `THAI_ID`, and the card detector either fails it on Luhn or skips it because it passes the ID checksum. The fake `1001 0000 1234 2` passes unmasked; with a bank cue only its first 12 digits are masked as `BANK_ACCOUNT`. Leak
+- A second-pass `THAI_ID` replaces a `PHONE` or `BANK_ACCOUNT` inside its span (D-40). A phone that starts before the span is dropped whole, so that start stays unmasked: the `+` of a `+66` form, or a parenthesised prefix such as `(081)` when the digits after it form the chain. An email whose local part or domain holds such a chain is dropped too, so the rest of the address stays unmasked (rare). Partial leak
+- Unrelated numbers forming a 13-digit chain that passes the checksum (about 1 in 10), for example a date followed by a time, are reported as `THAI_ID`. Over-mask
+- An ID in a grouping other than 1-4-5-2-1 is also missed when another number precedes it in the same chain, when it starts with `0`, or when it is split by a tab, no-break space, en dash or any other character outside space, `-` and `.` (D-36, D-38). Leak
 - A phone written with extra digits as one unseparated run is not `PHONE` (D-32)
 - A contiguous 13-digit ID followed by more digit groups can form a longer Luhn-valid `CREDIT_CARD` (block instead of mask)
 - Card numbers with a non-final group shorter than 3 digits, or with `.` separators, are not detected

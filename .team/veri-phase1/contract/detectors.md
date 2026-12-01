@@ -1,6 +1,6 @@
 # Detector interface and rules (package `veri.detectors`)
 
-Matches `be/veri-phase1` at c647654, except the open item marked B-24. Residual risks: [limitations](limitations.md).
+Matches `be/veri-phase1` at 5d7d8eb. Residual risks: [limitations](limitations.md).
 
 ## Interface
 - `DetectionType`: string enum `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`
@@ -11,17 +11,22 @@ Matches `be/veri-phase1` at c647654, except the open item marked B-24. Residual 
 ## Normalization and shared rules
 - `normalize.py`: Thai digits to Arabic by a 1:1 `str.translate` table, so length and offsets never change. `THAI_ID`, `PHONE`, `CREDIT_CARD` and `BANK_ACCOUNT` match on the normalized copy; `EMAIL` and `SECRET` match the original. No other rewriting
 - Digit boundary: a digit-based match never touches another digit (Arabic or Thai) on either side
-- ReDoS (AC-10): bounded quantifiers, no nested quantifiers; each detector finishes in under 100 ms on 2,000+ character adversarial input
+- ReDoS (AC-10): no ambiguous repetition (quantifiers are bounded, or repeat over disjoint character classes as in the ID chain pattern); each detector finishes in under 100 ms on 2,000+ character adversarial input
 
 ## Per-type rules
 | Type | Match and validator | Confidence |
 |---|---|---|
-| `THAI_ID` | 13 digits, groups 1-4-5-2-1 with an optional single `-` or space at each group boundary; mod-11 checksum. Other groupings are not matched | 0.99 |
+| `THAI_ID` | see below; 13 digits, mod-11 checksum | 0.99 |
 | `PHONE` | see below; prefix and digit count only | 0.90 |
 | `EMAIL` | ASCII local part (1-64), dotted domain, alphabetic TLD (2-24); exclusions below | 0.95 |
 | `CREDIT_CARD` | see below; Luhn | 0.97 |
 | `BANK_ACCOUNT` | see below; account context | 0.80 |
 | `SECRET` | see below; known prefix, PEM header or connection string | 1.0 (key, PEM), 0.9 (connection string) |
+
+## THAI_ID
+Two passes, both requiring the checksum; their spans are merged without duplicates. The span runs from the first digit to the last.
+- First pass: groups 1-4-5-2-1 with an optional single `-` or space at each group boundary
+- Second pass (D-36): a whole one-line chain of digit groups joined by any run of ASCII space, `-` or `.`, with exactly 13 digits and not starting with `0` (Arabic or Thai). No part of a longer chain is taken; any other character (newline, tab, no-break space, en dash, comma, `/`) ends the chain (D-38)
 
 ## PHONE
 Separators are space, `.` or `-`, optional unless marked "required".
@@ -60,7 +65,7 @@ The span is the number only. The detector calls the phone detector internally.
 - Placeholder keys are not secrets. Checked on the body after the prefix, case-insensitive: contains `example`, `dummy`, `changeme`, `placeholder`, `your`, `sample`, `fake`, `redacted`, `test` or `xxxx`; or one character 6+ times in a row; or 16+ characters with at most 4 distinct
 - Private key: `-----BEGIN ... PRIVATE KEY-----` through the next `END ... PRIVATE KEY` line of any kind; unterminated runs to end of text
 - Connection strings: `postgres`, `postgresql`, `mysql`, `mongodb`, `mongodb+srv`, `redis`, `amqp` with `user:password@host` (user may be empty; password 1-128 of `A-Za-z0-9._~%!$&*+,;=-`). Trailing `.,;:!?)` is not in the span
-- Placeholder passwords are not secrets: `password`, `passwd`, `changeme`, `example`, `dummy` (D-19, case-insensitive). Weak real passwords such as `123456`, `secret`, `pass` are secrets. Open B-24: the code skips more than this list
+- A connection string is exempt only when its whole password is `password`, `passwd`, `changeme`, `example` or `dummy`, case-insensitive (D-19, B-24). Every other password is a secret, including ones that contain those words (`YOUR_PASSWORD`, `example1`), repeated characters (`xxxxxxxx`) and weak ones (`123456`, `secret`, `pass`). The key placeholder rule above does not apply to passwords
 
 ## Public keys (V-5, `public_key.py`)
 A `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE` or `BANK_ACCOUNT`. Only `EMAIL` is dropped, and only inside a structurally valid SSH key line: `ssh-rsa`, `ssh-ed25519`, `ssh-dss`, `ecdsa-sha2-nistpNNN` or `sk-ssh-ed25519@openssh.com`, a space, a strict-base64 wire blob whose length-prefixed fields consume it exactly and whose first field names the algorithm, then an optional one-token comment (up to 100 characters). PEM public key blocks get no exclusion.
@@ -68,7 +73,7 @@ A `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_
 ## Overlap resolution (`registry.py`)
 1. Public key rule first (drops emails only)
 2. Priority, highest first: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`
-3. Walk by priority; keep a detection unless it shares any code point with a kept one; within a type the longer, then the earlier, wins
+3. Walk by priority; keep a detection unless it shares any code point with a kept one; within a type the longer, then the earlier, wins. So a second-pass `THAI_ID` replaces any `EMAIL`, `BANK_ACCOUNT` or `PHONE` it overlaps (D-40)
 4. Result sorted by `start`, no overlaps, so masking never nests
 
 ## Deliberately not detected

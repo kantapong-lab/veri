@@ -1,6 +1,6 @@
 # Contract: veri-phase1
 
-Backend-only Python service: Thai PII and secret regex guardrail (Layer 1), taxonomy, datasets, one-command verify. No UI, no FE. Governing inputs: ac.md, decisions.md, ADR 0001 (product), ADR 0002 (technical). Aligned with `be/veri-phase1` at c647654 (r3), except open B-24.
+Backend-only Python service: Thai PII and secret regex guardrail (Layer 1), taxonomy, datasets, one-command verify. No UI, no FE. Governing inputs: ac.md, decisions.md, ADR 0001 (product), ADR 0002 (technical). Aligned with `be/veri-phase1` at 5d7d8eb (r3).
 
 ## Stack
 Platform: web (HTTP API only). Runtime: Python 3.11, CPU only. FastAPI, uvicorn, uv, pytest; stdlib `re` for detection; no database, no third-party service (build everything). Modules, commands, config, container: [stack]
@@ -16,7 +16,7 @@ Six types (`THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`)
 No migrations. Datasets (`data/regression_unit.jsonl`, `data/holdout_v1.jsonl` DEV), holdout fields, audit line, eval exit codes, DoD claim on a blind holdout_v2: [schemas]
 
 ## Known limitations and accepted risks
-User-accepted risks, approved skips, one open conflict (B-24), unproven ACs: [limitations]
+User-accepted risks, approved skips, further residual behaviour, unproven ACs: [limitations]
 
 ## File ownership
 BE: `src/**`, `tests/**`, `scripts/**`, `data/**`, two docs, `pyproject.toml`, `uv.lock`, README. Devops: Docker and git config files. No FE: [ownership]

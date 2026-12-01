@@ -44,3 +44,13 @@
 - Files: `src/veri/detectors/secrets.py`, `tests/detectors/test_category_rules.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
 - Now stale, architect-owned: `contract/detectors.md` line 63 ("Open B-24: the code skips more than this list") and `contract/limitations.md` line 26 (the B-24 leak).
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 11, branch be/veri-phase1 (f4dcdd5 and the follow-up commit)
+
+- Done: user decision D-36. `thai_id.py` also accepts a whole one-line digit chain joined by ASCII space, hyphen-minus or dot: 13 digits, checksum, no leading 0. First-pass regex unchanged. 7 new positive tests red before the change; after it `uv run veri-verify` exit 0, 632 tests (ReDoS inputs added).
+- Decisions: both passes add to one set of spans (a first-pass hit inside a 13-digit chain has the identical span). Tab, NBSP and en-dash do not join, matching the first pass and the card detector. No registry priority change.
+- Dev numbers on holdout_v1, unverified, not DoD: THAI_ID F1 0.994 -> 0.998 (TP 320 -> 323, FP 1 -> 1, FN 3 -> 0); CREDIT_CARD 0.996, PHONE 0.996, BANK_ACCOUNT 0.999 unchanged; hard-negative FPR 0.013 -> 0.013 (4/300). Three holdout rows changed, each an added THAI_ID; no regression_unit row changed.
+- Interactions: no card conflict by construction. A checksum-passing 13-digit chain replaces PHONE or BANK_ACCOUNT inside it (synthetic probes only, none in the datasets); after `+66` the span leaves `+` unmasked.
+- Files: `src/veri/detectors/thai_id.py`, `tests/detectors/test_thai_id.py`, `tests/detectors/test_redos.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Now stale, architect-owned: `contract/detectors.md` line 19 and `contract/limitations.md` line 29.
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
