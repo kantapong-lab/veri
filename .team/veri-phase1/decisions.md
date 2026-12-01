@@ -20,3 +20,8 @@ Other: no UI, backend only. Never deploy. Dev machine has an RTX 4060 but Phase 
 - D-6: `profile` optional, default `strict_pdpa` (fail closed): CONFIRMED.
 - D-8: benchmark JSONL gets optional `tags` field (messy_*, hard_negative): CONFIRMED.
 - D-10: eval scores all rows; DoD claimed only from `veri-eval --require-verified` exit 0; one command `uv run veri-verify`: CONFIRMED.
+
+## Confirmed by the user after code review r1 (binding)
+- V-1 / D-2: a 13-digit number in Thailand is a national ID, not a credit card. A 13-digit number that passes both Luhn and the Thai ID checksum is THAI_ID, not CREDIT_CARD. ACCEPTED (user's wording: "13 digits in Thailand is already the national ID, not a credit card"; whether ANY 13-digit run, even with a bad ID checksum, should skip the card detector is not yet answered).
+- V-2 / D-3: six extra `hn_*` benchmark family tags beyond the 5-tag vocabulary: ACCEPTED.
+- V-1 final (user, corrects the earlier note): a 13-digit number is a Thai national ID only if it passes the national ID checksum. A 13-digit number that fails the ID checksum is NOT an ID and must still go through the other detectors (card, bank account, phone, ...). A 13-digit number that passes the ID checksum is THAI_ID, never CREDIT_CARD, even if it also passes Luhn. This is what the code already does: no change.
