@@ -28,3 +28,5 @@ All tests under `tests/` in `be/veri-phase1`. Run: `uv run pytest`.
 | AC-22 | `tests/eval/test_latency_verify.py::test_ac22_verify_runs_pytest_eval_and_latency`, `::test_ac22_verify_fails_if_any_step_fails`, `::test_ac22_console_scripts_declared`; real run: `uv run veri-verify` |
 
 Result: 308 passed. `uv run veri-verify` exit 0 (eval PASS on 500 unverified rows, in-process p95 3.4 ms).
+
+Holdout tooling (r5): tests/scripts/test_build_holdout.py covers the converter, extended loader schema, slice reports and holdout floors; tests/eval/test_latency_verify.py::test_verify_reports_holdout_without_failing_on_it covers veri-verify. Dataset renamed to data/regression_unit.jsonl.
