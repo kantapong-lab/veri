@@ -3,17 +3,21 @@
 Context is an account keyword (strong: account words and common misspellings, bank;
 weak: bank short names, transfer verbs, PromptPay) within a bounded window before or
 after the number. A closer non-account cue (parcel, order, ticket, receipt, invoice,
-HN, phone) wins, so reference numbers stay negative.
+reference, HN, phone) wins, so reference numbers stay negative; one that follows the
+number is ignored when an account cue introduces it. A phone-shaped number is an account
+only when a strong cue introduces it. Unusual groupings also need that strong cue.
 """
 from __future__ import annotations
 
 import re
 
+from . import bank_cues
 from .normalize import normalize
 from .phone import PhoneDetector
 from .types import Detection, DetectionType
 
 _GROUPINGS = [(3, 1, 5, 1), (3, 3, 4), (4, 4, 4), (3, 6, 1), (4, 6), (3, 7), (1, 4, 5, 1), (2, 4, 4)]
+_CARD_LIKE = (4, 4, 4)
 
 
 def _grouped(groups: tuple[int, ...]) -> re.Pattern[str]:
@@ -25,63 +29,42 @@ def _grouped(groups: tuple[int, ...]) -> re.Pattern[str]:
     return re.compile("(?<![0-9])" + "".join(parts) + "(?![0-9])")
 
 
-_NUMBER_PATTERNS = [re.compile("(?<![0-9])[0-9]{10,12}(?![0-9])")] + [_grouped(g) for g in _GROUPINGS]
-
-_STRONG = re.compile(
-    "บัญช|ธนาคาร|บ/ช|account|acount|accnt|acct|acnt|a/c|(?<![a-z])bank(?![a-z])",
-    re.IGNORECASE,
+_NUMBER_PATTERNS = [(None, re.compile("(?<![0-9])[0-9]{10,12}(?![0-9])"))] + [
+    (g, _grouped(g)) for g in _GROUPINGS
+]
+_ANY_GROUPING = re.compile(
+    "(?<![0-9])[0-9]{3,9}(?P<s>[- ])[0-9]{3,9}(?:(?P=s)[0-9]{3,9}){0,2}(?![0-9])"
 )
-_WEAK = re.compile(
-    "กสิกร|ไทยพาณิชย์|กรุงเทพ|กรุงไทย|ทหารไทย|ออมสิน|กรุงศรี|ธ\\.ก\\.ส|โอน|ชำระ|ยอดเข้า|พร้อมเพย์|"
-    "krungsri|kbank|transfer|deposit|(?<![a-z])(?:scb|ktb|bbl|ttb|gsb|baac|uob|cimb|tisco|lh|wire)(?![a-z])",
-    re.IGNORECASE,
-)
-_NEGATIVE = re.compile(
-    "พัสดุ|ใบเสร็จ|ใบแจ้งหนี้|ใบกำกับ|ออเดอร์|คำสั่งซื้อ|ตั๋ว|บาร์โค้ด|ซีเรียล|เบอร์|โทร|มือถือ|ผู้ป่วย|"
-    "tracking|parcel|receipt|invoice|order|ticket|barcode|serial|sku|shipment|phone|mobile|"
-    "(?<![a-z])(?:hn|ems|tel|po|case|kerry|flash|awb)(?![a-z])",
-    re.IGNORECASE,
-)
-BEFORE = 60
-AFTER = 40
+_BLOCK_BEFORE = re.compile("(?<![0-9])[0-9]{4}[- ]$")
+_BLOCK_AFTER = re.compile("[- ][0-9]{4}(?![0-9])")
 CONFIDENCE = 0.80
 
 
-def _nearest(pattern: re.Pattern[str], before: str, after: str) -> tuple[int, int] | None:
-    """(gap, side) of the closest hit; side 0 is before the number, 1 after it."""
-    best: tuple[int, int] | None = None
-    for m in pattern.finditer(before):
-        hit = (len(before) - m.end(), 0)
-        best = hit if best is None else min(best, hit)
-    m = pattern.search(after)
-    if m:
-        hit = (m.start(), 1)
-        best = hit if best is None else min(best, hit)
-    return best
+def _continues_in_blocks(text: str, m: re.Match[str]) -> bool:
+    """True when a 4-4-4 match is part of a longer chain of 4-digit blocks."""
+    sep = m["s"]
+    before = _BLOCK_BEFORE.search(text, max(0, m.start() - 6), m.start())
+    after = _BLOCK_AFTER.match(text, m.end())
+    return bool(before and before.group()[-1] == sep) or bool(after and after.group()[0] == sep)
+
+
+def _candidate_spans(text: str) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:
+    """(common groupings, spans that need a strong cue: unusual groups or longer block chains)."""
+    common: set[tuple[int, int]] = set()
+    strong_only = {
+        m.span()
+        for m in _ANY_GROUPING.finditer(text)
+        if 10 <= sum(c.isdigit() for c in m.group()) <= 12
+    }
+    for groups, pattern in _NUMBER_PATTERNS:
+        for m in pattern.finditer(text):
+            in_blocks = groups == _CARD_LIKE and _continues_in_blocks(text, m)
+            (strong_only if in_blocks else common).add(m.span())
+    return common, strong_only - common
 
 
 def _is_phone_shaped(phones: list[Detection], start: int, end: int) -> bool:
     return any(p.start <= start and end <= p.end for p in phones)
-
-
-def _has_context(text: str, start: int, end: int, phone_shaped: bool) -> bool:
-    before = text[max(0, start - BEFORE) : start]
-    cut = before.rfind("\n\n")
-    if cut != -1:
-        before = before[cut + 2 :]
-    after = text[end : end + AFTER]
-    cut = after.find("\n\n")
-    if cut != -1:
-        after = after[:cut]
-    strong = _nearest(_STRONG, before, after)
-    weak = _nearest(_WEAK, before, after)
-    if strong is None and weak is None:
-        return False
-    if strong is None and phone_shaped:
-        return False
-    nearest = min(d for d in (strong, weak) if d is not None)
-    negative = _nearest(_NEGATIVE, before, after)
-    return negative is None or nearest <= negative
 
 
 class BankAccountDetector:
@@ -89,12 +72,17 @@ class BankAccountDetector:
 
     def scan(self, text: str) -> list[Detection]:
         norm = normalize(text)
-        spans: set[tuple[int, int]] = set()
-        for pattern in _NUMBER_PATTERNS:
-            spans.update((m.start(), m.end()) for m in pattern.finditer(norm))
+        common, strong_only = _candidate_spans(norm)
         phones = PhoneDetector().scan(text)
-        return [
-            Detection(self.type, s, e, CONFIDENCE)
-            for s, e in sorted(spans)
-            if _has_context(norm, s, e, _is_phone_shaped(phones, s, e))
-        ]
+        found: list[Detection] = []
+        for start, end in sorted(common | strong_only):
+            before, after = bank_cues.windows(norm, start, end)
+            if before.endswith("+") or bank_cues.is_glued_identifier(before):
+                continue
+            if (start, end) in strong_only or _is_phone_shaped(phones, start, end):
+                is_account = bank_cues.strong_cue_introduces(before)
+            else:
+                is_account = bank_cues.has_account_context(before, after)
+            if is_account:
+                found.append(Detection(self.type, start, end, CONFIDENCE))
+        return found
