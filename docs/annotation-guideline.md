@@ -24,9 +24,9 @@
 ## THAI_ID
 
 - เป็นบวก: เลข 13 หลักที่ checksum ถูกต้อง (mod 11) ไม่ว่าจะเขียนแบบติดกัน มีขีด มีช่องว่าง หรือเลขไทย
-- เลข 13 หลักที่ checksum ผิด ไม่ใช่ `THAI_ID` เสมอ แม้ข้อความจะเขียนว่า "เลขบัตร ปชช." ให้เป็น `hard_negative` ติด tag `invalid_id_checksum_context` และไม่ต้องมี markup
-- เลข 13 หลักที่ checksum ผิดยังต้องผ่านตัวตรวจอื่นด้วย โดยจะเป็น `CREDIT_CARD` ได้ก็ต่อเมื่อขึ้นต้นด้วย 4 และผ่าน Luhn เท่านั้น (บัตร Visa 13 หลัก) ผู้เขียนต้องไม่สร้างแถวที่ขัดกันเอง (เลข 13 หลักที่ผ่านทั้ง checksum บัตรประชาชนและ Luhn ให้ถือเป็น `THAI_ID`)
-- เลขอื่นที่หน้าตาคล้ายกัน เช่นบาร์โค้ด 13 หลัก ให้ติด tag `barcode13` เมื่อ checksum บัตรประชาชนผิดและไม่เข้าเงื่อนไข `CREDIT_CARD` ข้างต้น
+- เลข 13 หลักที่ checksum ผิด ไม่ใช่ `THAI_ID` เสมอ แม้ข้อความจะเขียนว่า "เลขบัตร ปชช." ถ้าไม่เข้าเงื่อนไข `CREDIT_CARD` ด้านล่าง ให้เป็น `hard_negative` ติด tag `invalid_id_checksum_context` และไม่ต้องมี markup
+- เลข 13 หลักที่ checksum ผิดยังต้องผ่านตัวตรวจอื่นด้วย โดยใช้เงื่อนไข `CREDIT_CARD` เดียวกับเลข 14-19 หลัก (Luhn และการแบ่งกลุ่ม) ไม่ว่าจะขึ้นต้นด้วยเลขใด ถ้าผ่านให้ติดป้าย `CREDIT_CARD` ผู้เขียนต้องไม่สร้างแถวที่ขัดกันเอง (เลข 13 หลักที่ผ่าน checksum บัตรประชาชนให้ถือเป็น `THAI_ID` และไม่เป็น `CREDIT_CARD` แม้ผ่าน Luhn)
+- เลขอื่นที่หน้าตาคล้ายกัน เช่นบาร์โค้ด 13 หลัก ให้ติด tag `barcode13` และเป็นลบได้เมื่อ checksum บัตรประชาชนผิดและไม่เข้าเงื่อนไข `CREDIT_CARD` ด้านล่าง
 
 ## SECRET
 
@@ -34,13 +34,13 @@
 - เป็นลบ: ค่า placeholder เช่น `sk-xxxxxxxx` หรือ `YOUR_API_KEY` (`placeholder_secret`), public key (`public_key`), URL ที่ไม่มี password (`url_no_password`)
 - git SSH URL เช่น `git@github.com:org/repo.git` ไม่ใช่ SECRET และไม่ใช่ EMAIL (`git_ssh_url`)
 - placeholder ที่ตัวตรวจถือเป็นลบ: ตัว x ซ้ำ, ตัวอักษรซ้ำยาว, คำว่า your/example/dummy/changeme/test ในส่วนค่า, password ใน connection string ที่เป็น `password`, `passwd`, `changeme`, `example`, `dummy`; รหัสผ่านอ่อนที่ใช้จริงได้ เช่น `123456`, `secret`, `pass` เป็นบวก
-- public key (ssh-rsa, ssh-ed25519, `BEGIN PUBLIC KEY`) เป็นลบ รวมอีเมลในคอมเมนต์ของ SSH key ตัวตรวจยกเว้นให้เฉพาะ key ที่โครงสร้างถูกต้อง (SSH wire format หรือ DER ที่ปิดบล็อกครบ) ข้อมูลชนิดอื่นในคอมเมนต์ และข้อความในบล็อกที่ไม่ใช่ key จริง ยังเป็นบวก
+- public key (ssh-rsa, ssh-ed25519, `BEGIN PUBLIC KEY`) ตัว key เองเป็นลบ แต่บล็อก `PUBLIC KEY` และ SSH key ไม่ยกเว้น `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE`, `BANK_ACCOUNT`: ค่าที่เข้าเงื่อนไข type เหล่านี้ภายในหรือข้าง key เป็นบวก ยกเว้นได้เฉพาะ `EMAIL` ในบรรทัด SSH key ที่โครงสร้างถูกต้อง (SSH wire format) รวมคอมเมนต์ ผลที่ยอมรับแล้ว: public key จริงบางตัวอาจถูก mask
 
 ## EMAIL, PHONE, CREDIT_CARD
 
 - `EMAIL`: ที่อยู่ที่ถูกต้องตามรูปแบบ local@domain.tld ใช้เฉพาะโดเมนที่สงวนไว้ คือ `example.com`, `example.net`, `example.org`, `.test`, `.example` (โดเมนอย่าง `example.co.th` ไม่นับว่าสงวน) `@handle` ของโซเชียลและ `git@host:path` เป็นลบ (`handle_not_email`, `git_ssh_url`) อีเมลใน URL query, JSON หรือรายการ `email:password` เป็นบวก
 - `PHONE`: เบอร์มือถือ (06/08/09) และเบอร์บ้าน (02, 03-07 รวมการเขียนแบบ `0X-XXX-XXXX`) รวมรูปแบบ +66, (+66), 66 และ (0) หลังรหัสประเทศ, เลขไทย, ตัวคั่นเว้นวรรค จุด ขีด และวงเล็บรอบรหัสพื้นที่ เลขต่อ (ต่อ, ext, #) ไม่รวมใน span เลขที่ฝังอยู่ในเลขที่ยาวกว่าไม่นับ
-- `CREDIT_CARD`: ต้องผ่าน Luhn ใช้เลขบัตรทดสอบสาธารณะหรือ BIN ทดสอบ เลข 16 หลักที่ไม่ผ่าน Luhn เป็นลบ (`invalid_luhn_16`)
+- `CREDIT_CARD`: เลข 13-19 หลักที่ผ่าน Luhn เขียนติดกันหรือคั่นกลุ่มด้วยช่องว่างหรือขีดเดี่ยว โดยทุกกลุ่มยกเว้นกลุ่มสุดท้ายมีอย่างน้อย 3 หลัก (เลข 13 หลักที่ผ่าน checksum บัตรประชาชนเป็น `THAI_ID`) ใช้เลขบัตรทดสอบสาธารณะหรือ BIN ทดสอบ เลข 16 หลักที่ไม่ผ่าน Luhn เป็นลบ (`invalid_luhn_16`)
 - ราคา วันที่ เวอร์ชัน และเวลา (`price_or_date`, `version_or_time`) รหัสสินค้าหรือรหัสที่คล้ายป้ายทะเบียน (`product_code_plate_like`) เป็นลบ
 
 ## การใช้ holdout และการอ้างตัวเลข

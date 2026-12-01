@@ -51,7 +51,7 @@ class CreditCardDetector:
                 digits = "".join(norm[s:e] for s, e in runs[i : j + 1])
                 if not luhn_ok(digits):
                     continue
-                if total == 13 and (not digits.startswith("4") or thai_id_checksum_ok(digits)):
+                if total == 13 and thai_id_checksum_ok(digits):
                     continue
                 out.append(Detection(self.type, runs[i][0], runs[j][1], CONFIDENCE))
                 i = j + 1
