@@ -1,0 +1,95 @@
+"""V-7: a second-pass THAI_ID and everything overlapping it are reported as one span."""
+import pytest
+
+from veri.detectors import Detection, DetectionType, scan
+from veri.detectors.registry import merge_regrouped_ids
+from veri.detectors.thai_id import checksum_ok
+from veri.guard import Action, Profile, guard
+from veri.guard.masking import restore
+
+PHONE_THEN_ID = "(089) 765 4321 000001"
+ID_THEN_EMAIL = "3071 000 000006@example.net"
+ID_INSIDE_EMAIL = "1582.000.000006@example.com"
+PHONE_ID_EMAIL = "(089) 765 4321 000001@example.org"
+KEY_THEN_ID = "sk-proj-Qm7Rv2Kd9Tb4Wn6Xc3Lpz" + "7315 000 000000"
+CARD_EMAIL_ID = "3071 000 000006_4012888888881881@example.net"
+
+
+@pytest.mark.parametrize(
+    "digits", ["7654321000001", "3071000000006", "1582000000006", "7315000000000"]
+)
+def test_synthetic_values_pass_the_checksum(digits):
+    assert checksum_ok(digits)
+
+
+@pytest.mark.parametrize(
+    "value", [PHONE_THEN_ID, ID_THEN_EMAIL, ID_INSIDE_EMAIL, PHONE_ID_EMAIL]
+)
+def test_overlap_is_masked_as_one_thai_id(value):
+    text = f"ref: {value} ok"
+    r = guard(text, Profile.STRICT_PDPA)
+    assert r.sanitized_text == "ref: [THAI_ID_1] ok"
+    assert r.mask_map == {"[THAI_ID_1]": value}
+    assert restore(r.sanitized_text, r.mask_map) == text
+    assert r.action is Action.MASK
+    assert [(g.detection.type, g.action) for g in r.detections] == [
+        (DetectionType.THAI_ID, Action.MASK)
+    ]
+
+
+@pytest.mark.parametrize(
+    "value,kind",
+    [(KEY_THEN_ID, DetectionType.SECRET), (CARD_EMAIL_ID, DetectionType.CREDIT_CARD)],
+)
+def test_overlap_with_a_blocking_type_keeps_that_type_and_blocks(value, kind):
+    text = f"ref: {value} ok"
+    r = guard(text, Profile.STRICT_PDPA)
+    assert r.action is Action.BLOCK
+    assert r.sanitized_text == ""
+    assert r.mask_map == {}
+    assert [
+        (g.detection.type, g.detection.start, g.detection.end) for g in r.detections
+    ] == [(kind, 5, 5 + len(value))]
+    assert guard(text, Profile.MONITOR).action is Action.BLOCK
+
+
+def test_first_pass_id_still_replaces_an_overlapping_email_without_union():
+    out = scan("1582000000006@example.com")
+    assert [(d.type, d.start, d.end) for d in out] == [(DetectionType.THAI_ID, 0, 13)]
+
+
+def found(kind, start, end, confidence=0.9):
+    return Detection(kind, start, end, confidence)
+
+
+@pytest.mark.parametrize(
+    "blocking", [DetectionType.CREDIT_CARD, DetectionType.SECRET]
+)
+def test_direct_overlap_with_a_blocking_type_takes_its_type_and_confidence(blocking):
+    detections = [
+        found(DetectionType.THAI_ID, 0, 15, 0.99),
+        found(blocking, 10, 30, 0.9),
+    ]
+    assert merge_regrouped_ids(detections, {(0, 15)}) == [found(blocking, 0, 30, 0.9)]
+
+
+def test_chain_of_overlaps_merges_into_one_span():
+    detections = [
+        found(DetectionType.EMAIL, 18, 30),
+        found(DetectionType.THAI_ID, 0, 15, 0.99),
+        found(DetectionType.BANK_ACCOUNT, 12, 20),
+        found(DetectionType.PHONE, 28, 40),
+    ]
+    assert merge_regrouped_ids(detections, {(0, 15)}) == [
+        found(DetectionType.THAI_ID, 0, 40, 0.99)
+    ]
+
+
+def test_touching_and_unrelated_detections_are_left_alone():
+    detections = [
+        found(DetectionType.THAI_ID, 0, 15, 0.99),
+        found(DetectionType.PHONE, 15, 25),
+        found(DetectionType.EMAIL, 30, 45),
+        found(DetectionType.PHONE, 40, 50),
+    ]
+    assert merge_regrouped_ids(detections, {(0, 15)}) == detections
