@@ -33,6 +33,11 @@ ADVERSARIAL = {
     "uneven_mobile_run": "66 " + "8 123 " * 800,
     "uneven_mobile_near": "+66 812 345 " * 500,
     "scp_path_near": "a@example.com:" + "a" * 5000,
+    "dotted_run": "1." * 3000,
+    "spaced_dash_run": "1 - " * 1500,
+    "separator_gap": "1" + " .-" * 2000 + "1",
+    "trailing_separators": "1" + " .-" * 2000 + "x",
+    "many_valid_ids": "1001.0000.1234.2, " * 300,
 }
 
 
