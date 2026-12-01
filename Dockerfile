@@ -1,12 +1,3 @@
-# VERI Phase 1 guard service: CPU-only, non-root, deps pinned by uv.lock.
-#
-# Build:  docker build -t veri-guard .
-# Run:    docker run --rm -p 8000:8000 -v veri-audit:/data veri-guard
-# Try:    curl -s localhost:8000/healthz
-#         curl -s localhost:8000/v1/guard/input -H "content-type: application/json" \
-#           -d '{"text":"call 081-234-5678","profile":"strict_pdpa"}'
-# Audit log (no raw text) is /data/audit.jsonl inside the volume.
-
 FROM python:3.11-slim
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /usr/local/bin/uv
@@ -19,7 +10,6 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /app
 
-# Dependencies first (cached layer), production group only.
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 

@@ -8,6 +8,7 @@ import argparse
 import json
 import sys
 import tempfile
+import time
 import urllib.request
 
 FILLER_TH = "ข้อความทดสอบสำหรับการตรวจจับข้อมูลส่วนบุคคลในคำสั่งผู้ใช้ "
@@ -44,8 +45,6 @@ def percentile(values: list[float], pct: float) -> float:
 
 
 def _run_inprocess(payloads: list[str], runs: int) -> list[float]:
-    import time
-
     from fastapi.testclient import TestClient
 
     from veri.api.app import create_app
@@ -68,8 +67,6 @@ def _run_inprocess(payloads: list[str], runs: int) -> list[float]:
 
 
 def _run_url(url: str, payloads: list[str], runs: int) -> list[float]:
-    import time
-
     target = url.rstrip("/") + "/v1/guard/input"
 
     def call(text: str) -> None:
