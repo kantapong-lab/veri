@@ -83,3 +83,6 @@
 2026-12-01T11:34:31.217Z	rounded:4:r14
 2026-12-01T11:34:31.223Z	consumed:4-backend-dev-r14.json
 2026-12-01T11:34:31.919Z	merged:r14
+2026-12-01T11:34:32.238Z	6:code-reviewer:r14	sonnet	high
+2026-12-01T11:37:51.902Z	rounded:6:r8
+2026-12-01T11:37:51.910Z	consumed:6-code-reviewer-r8.json
