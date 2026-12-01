@@ -1,10 +1,14 @@
 """Exclusion rules must not hide PII or secrets placed next to the excluded construct."""
 import base64
+import re
+from pathlib import Path
 
 import pytest
 
 from veri.detectors import scan
+from veri.eval.benchmark import load
 
+HOLDOUT = Path(__file__).resolve().parents[2] / "data" / "holdout_v1.jsonl"
 CARD = "4111 1111 1111 1111"
 TOKEN = "ghp_" + "aB3dE5gH7jK9mN1pQ3sT5vW7yZ2cF4hJ6kL8"
 BEGIN = "-----BEGIN PUBLIC KEY-----"
@@ -106,6 +110,17 @@ def test_b18_scp_remotes_and_userinfo_stay_excluded(text):
 )
 def test_b19_weak_cue_leaves_66_forms_to_phone(text, value):
     assert found(text) == [("PHONE", value)]
+
+
+def test_b22_holdout_email_labels_use_reserved_domains():
+    reserved = re.compile(r"(?:^|\.)(?:example\.(?:com|org|net)|test|example)$")
+    real = [
+        (row.id, row.text[label.start : label.end])
+        for row in load(HOLDOUT)
+        for label in row.labels
+        if label.type == "EMAIL" and not reserved.search(row.text[label.start : label.end].rpartition("@")[2])
+    ]
+    assert real == []
 
 
 @pytest.mark.parametrize("password", ["123456", "12345678", "secret", "pass", "pwd"])
