@@ -55,17 +55,27 @@ def test_placeholder_keys_are_not_secrets(key):
     assert values(secret, f"token {key} end") == []
 
 
+@pytest.mark.parametrize("casing", [str.lower, str.upper, str.title])
+@pytest.mark.parametrize("word", ["password", "passwd", "changeme", "example", "dummy"])
+def test_exact_placeholder_connection_passwords_are_not_secrets(word, casing):
+    assert values(secret, f"postgres://app:{casing(word)}@localhost/db") == []
+
+
 @pytest.mark.parametrize(
     "text",
     [
-        "postgres://app:password@localhost/db",
+        "postgres://u:Zk9yourQ7@db/x",
+        "postgres://u:aaaaaa9!K@db/x",
         "postgres://app:YOUR_PASSWORD@localhost/db",
-        "mysql://root:changeme@db.internal/app",
         "redis://:xxxxxxxx@cache.internal:6379",
+        "mysql://root:example1@db.internal/app",
+        "mysql://root:mydummy@db.internal/app",
+        "mysql://root:changeme!@db.internal/app",
+        "mysql://root:placeholder@db.internal/app",
     ],
 )
-def test_placeholder_connection_passwords(text):
-    assert values(secret, text) == []
+def test_connection_passwords_that_only_resemble_placeholders_are_secrets(text):
+    assert values(secret, text) == [text]
 
 
 def test_real_format_secrets_stay_positive():
@@ -126,18 +136,27 @@ def test_phone_negatives(text):
     assert values(phone, text) == []
 
 
-def test_thirteen_digit_non_id_is_not_flagged_by_any_detector():
-    for number in ("1234567890123", "8850000123456", "4-1234-56789-01-2", "9780201633610"):
-        digits = number.replace("-", "")
-        if checksum_ok(digits):
-            continue
+def test_thirteen_digit_non_id_failing_luhn_is_not_flagged_by_any_detector():
+    for number in ("1234567890123", "8850000123456", "4-1234-56789-01-2"):
+        assert not checksum_ok(number.replace("-", ""))
         assert scan(f"เลขบัตร ปชช. {number}") == []
 
 
-def test_thirteen_digit_card_needs_a_visa_prefix():
-    assert values(card, "card 4222222222222") == ["4222222222222"]
-    for n in range(5_000_000_000_000, 5_000_000_000_200):
-        if luhn_ok(str(n)):
-            assert values(card, str(n)) == []
-            return
-    raise AssertionError("no sample")
+@pytest.mark.parametrize(
+    "value",
+    [
+        "2000000000008",
+        "5000000000005",
+        "8850000000000",
+        "8850 000 000 000",
+        "5000-000-000-005",
+        "๘๘๕๐๐๐๐๐๐๐๐๐๐",
+    ],
+)
+def test_thirteen_digit_non_id_passing_luhn_is_a_card_for_a_nonzero_first_digit(value):
+    assert [(d.type.value, d.start) for d in scan(f"เลข {value}")] == [("CREDIT_CARD", 4)]
+
+
+def test_thirteen_digit_non_id_in_id_grouping_is_not_a_card():
+    assert luhn_ok("8850000000000")
+    assert values(card, "8-8500-00000-00-0") == []

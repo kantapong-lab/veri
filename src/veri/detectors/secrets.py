@@ -48,14 +48,7 @@ def _is_placeholder_key(value: str) -> bool:
 
 def _is_placeholder_password(value: str) -> bool:
     m = _PASSWORD.search(value)
-    if not m:
-        return False
-    password = m.group(1).lower()
-    return (
-        password in _PLACEHOLDER_PASSWORDS
-        or any(marker in password for marker in ("your", "example", "dummy", "changeme", "placeholder"))
-        or _REPEAT.search(password) is not None
-    )
+    return m is not None and m.group(1).lower() in _PLACEHOLDER_PASSWORDS
 
 
 class SecretDetector:
