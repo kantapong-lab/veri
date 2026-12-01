@@ -1,0 +1,16 @@
+# VERI Phase 1: decisions already made by the user (binding; do not re-ask)
+
+Source: grill session with the user. These override the researcher's [assumed] choices where they differ.
+Source plan (Thai): https://claude.ai/artifact/Hqw1T7pcRoSwLFLrbRDrM5
+
+1. Order: threat taxonomy + eval benchmark first, then regex-based Layer 1. NER (names, addresses, license plates, orgs) is OUT of scope for this task.
+2. Stack: Python 3.11, FastAPI, uvicorn, uv, pytest. Detectors in a separate package `veri.detectors`; API layer separate.
+3. Benchmark: JSONL, one sample per line: {id, text, lang, labels:[{type,start,end}], source, verified}. 500 LLM-drafted samples for the user to review (verified=false until reviewed), grown to 1,000-2,000 later (not now). Include messy forms (spaces, Thai digits, typos, mixed Thai-English) and hard negatives (e.g. 13-digit numbers that are not national IDs). Kept separate from any training data.
+4. MVP regex detectors: Thai national ID (13 digits + checksum; Thai digits; spaces/dashes), Thai phone (mobile + landline), email, credit card (Luhn), bank account (ONLY with a context keyword nearby), secrets (AWS/OpenAI/Stripe/GitHub keys, private key blocks, connection strings).
+5. API: POST /v1/guard/input. Response {request_id, action, latency_ms, detections:[{type,confidence,span}], sanitized_text, mask_map}. Actions: ALLOW, LOG_ONLY, MASK, BLOCK. Profiles:
+   - `monitor`: all LOG_ONLY, text unchanged, but `action` reports what `strict_pdpa` would have done.
+   - `strict_pdpa`: national ID, credit card, secrets = BLOCK or MASK (PM/architect pick per type and record in an ADR); phone, email = MASK.
+   Reversible masking placeholders like [THAI_ID_1] + mask_map. JSON-lines audit log. Privacy Mode (no raw text stored in logs) ON by default. Health check endpoint.
+6. Definition of done, all measured on the human-reviewed benchmark: F1 >= 92% on regex-covered types; false-positive rate < 3% on hard negatives; p95 < 25 ms per request on CPU inside Docker for prompts up to ~2,000 chars; CPU-only Docker image gives a working /v1/guard/input in < 15 min on a fresh machine; ONE command (pytest + benchmark script) reruns everything.
+
+Other: no UI, backend only. Never deploy. Dev machine has an RTX 4060 but Phase 1 needs no GPU.
