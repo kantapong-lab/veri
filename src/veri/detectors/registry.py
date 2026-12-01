@@ -1,4 +1,4 @@
-"""Run every detector and resolve overlaps with one rule."""
+"""Run every detector, then union each overlapping cluster, typed by priority."""
 from __future__ import annotations
 
 from .bank_account import BankAccountDetector
@@ -29,20 +29,32 @@ PRIORITY = {
 }
 
 
-def resolve(detections: list[Detection]) -> list[Detection]:
-    """Keep by priority; within a type longer then earlier; drop overlaps."""
-    ordered = sorted(
-        detections, key=lambda d: (PRIORITY[d.type], -(d.end - d.start), d.start)
-    )
-    kept: list[Detection] = []
-    for d in ordered:
-        if all(d.end <= k.start or d.start >= k.end for k in kept):
-            kept.append(d)
-    return sorted(kept, key=lambda d: d.start)
+def _clusters(detections: list[Detection]) -> list[list[Detection]]:
+    """Group detections that share code points, directly or through other detections."""
+    clusters: list[list[Detection]] = []
+    reach = 0
+    for d in sorted(detections, key=lambda d: d.start):
+        if d.start >= reach:
+            clusters.append([])
+        clusters[-1].append(d)
+        reach = max(reach, d.end)
+    return clusters
+
+
+def _union(cluster: list[Detection]) -> Detection:
+    """One detection over a whole cluster, typed as its highest priority member."""
+    top = min(cluster, key=lambda d: (PRIORITY[d.type], -d.confidence))
+    end = max(d.end for d in cluster)
+    return Detection(top.type, cluster[0].start, end, top.confidence)
+
+
+def merge_overlaps(detections: list[Detection]) -> list[Detection]:
+    """Union every overlapping cluster; the result is sorted and non-overlapping."""
+    return [_union(cluster) for cluster in _clusters(detections)]
 
 
 def scan(text: str) -> list[Detection]:
     found: list[Detection] = []
     for det in DETECTORS:
         found.extend(det.scan(text))
-    return resolve(drop_public_material(text, found))
+    return merge_overlaps(drop_public_material(text, found))

@@ -38,15 +38,22 @@ def _chain_is_id(chain: str) -> bool:
     return not chain.startswith("0") and checksum_ok(_digits(chain))
 
 
+def _first_pass_spans(norm: str) -> set[tuple[int, int]]:
+    """Spans of IDs in the printed grouping, in normalized text."""
+    return {m.span() for m in _RE.finditer(norm) if checksum_ok(_digits(m.group()))}
+
+
+def _second_pass_spans(norm: str) -> set[tuple[int, int]]:
+    """Spans of whole digit chains that are IDs, in normalized text."""
+    return {m.span() for m in _CHAIN.finditer(norm) if _chain_is_id(m.group())}
+
+
 class ThaiIdDetector:
     type = DetectionType.THAI_ID
 
     def scan(self, text: str) -> list[Detection]:
         norm = normalize(text)
-        spans = {m.span() for m in _RE.finditer(norm) if checksum_ok(_digits(m.group()))}
-        spans.update(
-            m.span() for m in _CHAIN.finditer(norm) if _chain_is_id(m.group())
-        )
+        spans = _first_pass_spans(norm) | _second_pass_spans(norm)
         return [
             Detection(self.type, start, end, CONFIDENCE) for start, end in sorted(spans)
         ]

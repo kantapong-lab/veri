@@ -67,6 +67,18 @@ def test_detector_fast(detector, name):
     assert (time.perf_counter() - start) * 1000 < 100
 
 
+@pytest.mark.parametrize(
+    "unit",
+    ["(089) 765 4321 000001, ", "3071 000 000006@example.net, "],
+    ids=["phone_overlap", "email_overlap"],
+)
+def test_full_scan_fast_with_many_merged_overlaps(unit):
+    text = (unit * 100)[:2000]
+    start = time.perf_counter()
+    scan(text)
+    assert (time.perf_counter() - start) * 1000 < 100
+
+
 def test_full_scan_fast_on_2000_chars():
     text = ("1100100012342 0812345678 a@example.com 4111111111111111 " * 40)[:2000]
     start = time.perf_counter()
