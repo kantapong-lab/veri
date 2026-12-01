@@ -1,0 +1,46 @@
+"""AC-10: no catastrophic backtracking; each detector under 100 ms on adversarial input."""
+import time
+
+import pytest
+
+from veri.detectors import scan
+from veri.detectors.registry import DETECTORS
+
+ADVERSARIAL = {
+    "digit_run": "1" * 5000,
+    "thai_digit_run": "๑" * 5000,
+    "dash_run": "1-" * 3000,
+    "space_run": "1 " * 3000,
+    "separators": "-" * 5000,
+    "spaces": " " * 5000,
+    "dots": "0." * 3000,
+    "at_run": "a@" * 3000,
+    "local_run": "a" * 5000,
+    "email_near_miss": "a" * 60 + "@" + "b." * 2000,
+    "domain_labels": "x@" + "a." * 3000 + "1",
+    "key_prefix": "sk-" + "a" * 5000,
+    "aws_prefix": "AKIA" * 1500,
+    "pem_begin": "-----BEGIN PRIVATE KEY-----" * 200,
+    "pem_end_near": "-----BEGIN PRIVATE KEY-----\n" + "-----END PRIVATE KEY-" * 300,
+    "conn_near": "postgres://" + "a:" * 2000,
+    "conn_pw": "postgres://u:" + "p" * 5000,
+    "bank_keyword": "account " + "1 " * 2500,
+    "phone_near": "+66 " + "8 " * 2500,
+    "mixed_prefix": "0" + "6" * 5000,
+}
+
+
+@pytest.mark.parametrize("name", sorted(ADVERSARIAL))
+@pytest.mark.parametrize("detector", DETECTORS, ids=lambda d: d.type.value)
+def test_detector_fast(detector, name):
+    text = ADVERSARIAL[name]
+    start = time.perf_counter()
+    detector.scan(text)
+    assert (time.perf_counter() - start) * 1000 < 100
+
+
+def test_full_scan_fast_on_2000_chars():
+    text = ("1100100012342 0812345678 a@example.com 4111111111111111 " * 40)[:2000]
+    start = time.perf_counter()
+    scan(text)
+    assert (time.perf_counter() - start) * 1000 < 100
