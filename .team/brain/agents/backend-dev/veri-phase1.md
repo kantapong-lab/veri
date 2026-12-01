@@ -17,3 +17,22 @@
 - Removed the `ssh-rsa AAAA...` (all A) assertion in `test_category_rules.py`: that string is not a valid key, so its comment email is now reported (B-17).
 - Open: residual misses h-0026 (`PO 66...` read as phone; rejecting bare-66 contiguous landlines would lose real numbers) and h-0266 (glued account with only a weak cue, left to PHONE). `account manager <phone>` reads as bank. `user@host:pa/ss` reads as SCP. Registrable `.th` and other hosts remain in holdout URLs and git remotes (outside B-22 email scope). `ac-tests-be.md` is stale (outside this round's Write list). No ruff or type checker configured. Docker not built.
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 8, branch be/veri-phase1 (b2e8e6d)
+
+- Done: user decisions V-3 and V-5. 16 new tests red before the change (6 V-3, 10 V-5); after it 549 tests pass, `uv run veri-verify` exit 0.
+- V-3: `credit_card.py` drops the leading-4 condition (D-18 reverted). V-5: `public_key.py` suppresses EMAIL only, inside a valid SSH key line (D-21 narrowed). The PEM/DER check was removed: a PEM body cannot contain `@`, so it could suppress nothing. `registry.py` unchanged.
+- Dev numbers on holdout_v1, unverified, not DoD (before to after): PHONE F1 0.996 to 0.996, BANK_ACCOUNT 0.999 to 0.999, CREDIT_CARD 0.998 to 0.996, SECRET 0.994 to 0.994, hard-negative FPR 0.010 (3/300) to 0.013 (4/300). Only h-0380 changed detections.
+- Labels contradicting V-3, left unchanged: h-0380 (newly detected), h-0606 (detected before too).
+- Files: `src/veri/detectors/credit_card.py`, `public_key.py`, `tests/detectors/test_public_key.py`, `test_category_rules.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Open: a phone followed by a 3-digit number can be one Luhn-valid 13-digit chain and is then CREDIT_CARD (`081-234-5678 005`); same for about 1 in 10 non-ID barcodes or ms timestamps. A checksum-valid ID in a non-ID grouping (`1100 100 012 342`) is detected as nothing (predates V-3). `contract/detectors.md` still has the old 13-digit and public-key rules (B-20, Architect). `ac-tests-be.md` stale.
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 9, branch be/veri-phase1 (c647654)
+
+- Done: user decision V-6. `credit_card.py` skips a card candidate whose first digit (after Thai-digit normalization) is 0. 15 new tests red before the change; after it 565 tests pass, `uv run veri-verify` exit 0. This closes the `081-234-5678 005` item from round 8.
+- Dev numbers on holdout_v1, unverified, not DoD: the `veri-eval` output is identical before and after (PHONE F1 0.996, CREDIT_CARD F1 0.996, hard-negative FPR 0.013, 4/300). No CREDIT_CARD label in holdout_v1 (247) or regression_unit (54) starts with 0.
+- Files: `src/veri/detectors/credit_card.py`, `tests/detectors/test_credit_card.py`, `test_category_rules.py` (test rename), `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Open, needs a user decision: a candidate can start at a later group of a grouped 0X phone, so `081-234-5678 005 007` and `02-123-4567 000009` are still CREDIT_CARD and lose the PHONE match (random tails, 3000 each: 223 for mobile + two 3-digit groups, 235 for 02 landline + 6 digits). Closing it by skipping every later group would hide a real card written after a number, so it was not changed. Listed in taxonomy Known limitations.
+- Also: an unseparated phone plus 3 digits is now never a card and is not PHONE (embedded-number rule); about 1 in 10 are still THAI_ID because the ID check accepts a leading 0 (313 of 3000, unchanged rule). `contract/detectors.md` (B-20) and `ac-tests-be.md` still stale.
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
