@@ -5,6 +5,7 @@ from .bank_account import BankAccountDetector
 from .credit_card import CreditCardDetector
 from .email import EmailDetector
 from .phone import PhoneDetector
+from .public_key import public_key_spans
 from .secrets import SecretDetector
 from .thai_id import ThaiIdDetector
 from .types import Detection, DetectionType, Detector
@@ -44,4 +45,7 @@ def scan(text: str) -> list[Detection]:
     found: list[Detection] = []
     for det in DETECTORS:
         found.extend(det.scan(text))
+    keys = public_key_spans(text)
+    if keys:
+        found = [d for d in found if not any(a <= d.start and d.end <= b for a, b in keys)]
     return resolve(found)

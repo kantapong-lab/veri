@@ -449,9 +449,9 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         ("mixed", "ticket {v} ถูก assign แล้ว"),
     ]
     typo_templ = [
-        ("en", "Pls transfr to acount {v} thx"),
-        ("th", "เลขที่บัญช {v} ตรวจสอบไม่ได้"),
-        ("mixed", "โอนเข้า bank acnt {v} ดวยนะ"),
+        ("en", "Pls sned to acconut {v} thx"),
+        ("th", "เลขที่บัญซี {v} ตรวจสอบไม่ได้"),
+        ("mixed", "ส่งเข้า bnak {v} ดวยนะ"),
         ("th", "เลขที่ธนาคาน {v} พิมพ์ผิด"),
     ]
     for i in range(24):

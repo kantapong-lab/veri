@@ -195,7 +195,7 @@ def test_eval_prints_slices_and_holdout_status(tmp_path, capsys):
 def test_holdout_floors(tmp_path):
     samples = sample_set(tmp_path)
     problems = bm.check_holdout_floors(samples)
-    assert any("single" in p for p in problems) and any("rows 4" in p for p in problems)
+    assert any("positive" in p for p in problems) and any("rows 4" in p for p in problems)
     assert bm.holdout_kind(samples[2]) == "hard_negative" and bm.holdout_kind(samples[3]) == "clean"
 
 
@@ -205,3 +205,36 @@ def test_regression_file_has_no_holdout_fields_and_default_dataset():
     assert DEFAULT_DATASET == "data/regression_unit.jsonl"
     assert (ROOT / "data" / "regression_unit.jsonl").exists()
     assert not (ROOT / "data" / "benchmark.jsonl").exists()
+
+
+def test_converter_writes_kind_and_loader_counts_it(tmp_path):
+    rows = [
+        raw(kind="single", text_marked="one mail [[EMAIL|a@example.com]]"),
+        raw(kind="multi", tags=["multi_entity"], text_marked="two [[EMAIL|b@example.com]] and [[PHONE|0812345678]] now"),
+        raw(kind="positive", tags=["long_context"], text_marked="long one [[EMAIL|c@example.com]] with other words entirely"),
+        raw(kind="hard_negative", tags=["order_id"], text_marked="order 1234567890123 shipped yesterday afternoon"),
+        raw(kind="clean", text_marked="just some friendly plain words here"),
+    ]
+    out = tmp_path / "o.jsonl"
+    assert bh.main([str(write_dir(tmp_path, rows)), str(out)]) == 0
+    samples = bm.load(out)
+    assert sorted(bm.holdout_kind(s) for s in samples) == ["clean", "hard_negative", "multi", "positive", "positive"]
+    assert {s.kind for s in samples} == {"positive", "multi", "hard_negative", "clean"}
+
+
+def test_loader_kind_field(tmp_path):
+    good = holdout_row(1, "mail a@example.com", [{"type": "EMAIL", "start": 5, "end": 18}], [])
+    (s,) = bm.load(write_rows(tmp_path, [{**good, "kind": "positive"}]))
+    assert s.kind == "positive" and bm.holdout_kind(s) == "positive"
+    with pytest.raises(bm.BenchmarkError):
+        bm.load(write_rows(tmp_path, [{**good, "kind": "single"}]))
+    with pytest.raises(bm.BenchmarkError):
+        bm.load(write_rows(tmp_path, [{"id": "b-0001", "text": "x", "lang": "en", "labels": [], "source": "s",
+                                       "verified": False, "kind": "clean"}]))
+
+
+def test_kind_field_beats_tag_derivation(tmp_path):
+    row = {**holdout_row(1, "mail a@example.com", [{"type": "EMAIL", "start": 5, "end": 18}], ["multi_entity"]),
+           "kind": "positive"}
+    (s,) = bm.load(write_rows(tmp_path, [row]))
+    assert bm.holdout_kind(s) == "positive"

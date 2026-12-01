@@ -14,7 +14,8 @@ LANGS = {"th", "en", "mixed"}
 REQUIRED = {"id", "text", "lang", "labels", "source", "verified"}
 HOLDOUT_FIELDS = {"domain", "length_bucket", "difficulty", "verified_by", "split"}
 ALLOWED = REQUIRED | {"tags"}
-ALLOWED_HOLDOUT = ALLOWED | HOLDOUT_FIELDS
+KINDS = {"positive", "multi", "hard_negative", "clean"}
+ALLOWED_HOLDOUT = ALLOWED | HOLDOUT_FIELDS | {"kind"}
 MAX_TEXT = 2000
 MAX_TEXT_HOLDOUT = 10000
 DOMAINS = {"finance_chat", "line_cs", "hr_email", "dev_support", "rag_contract", "medical_legal"}
@@ -101,6 +102,7 @@ class Sample:
     difficulty: str | None = None
     verified_by: str | None = None
     split: str | None = None
+    kind: str | None = None
 
 
 def length_bucket(text: str) -> str:
@@ -118,7 +120,7 @@ def _parse(obj: object, line_no: int) -> Sample:
     keys = set(obj)
     if not REQUIRED <= keys:
         raise bad(f"missing field(s): {sorted(REQUIRED - keys)}")
-    holdout = bool(keys & HOLDOUT_FIELDS)
+    holdout = bool(keys & (HOLDOUT_FIELDS | {"kind"}))
     if holdout and not HOLDOUT_FIELDS <= keys:
         raise bad(f"missing holdout field(s): {sorted(HOLDOUT_FIELDS - keys)}")
     allowed = ALLOWED_HOLDOUT if holdout else ALLOWED
@@ -131,6 +133,8 @@ def _parse(obj: object, line_no: int) -> Sample:
     if not isinstance(text, str) or not text or len(text) > max_text:
         raise bad(f"text must be 1..{max_text} characters")
     if holdout:
+        if "kind" in obj and obj["kind"] not in KINDS:
+            raise bad("unknown kind")
         if obj["domain"] not in DOMAINS:
             raise bad("unknown domain")
         if obj["difficulty"] not in DIFFICULTIES:
@@ -172,7 +176,7 @@ def _parse(obj: object, line_no: int) -> Sample:
             raise bad("labels overlap")
     if "hard_negative" in tags and labels:
         raise bad("hard_negative row must have no labels")
-    extra = {k: obj[k] for k in HOLDOUT_FIELDS} if holdout else {}
+    extra = {k: obj[k] for k in HOLDOUT_FIELDS | {"kind"} if k in obj} if holdout else {}
     return Sample(sid, text, obj["lang"], ordered, obj["source"], obj["verified"], list(tags), **extra)
 
 
@@ -233,18 +237,20 @@ def check_floors(samples: list[Sample], expected_rows: int | None = EXPECTED_ROW
     return problems
 
 
-HOLDOUT_TARGETS = {"single": 450, "multi_long": 150, "hard_negative": 300, "clean": 100}
+HOLDOUT_TARGETS = {"positive": 450, "multi": 150, "hard_negative": 300, "clean": 100}
 HOLDOUT_TOLERANCE = 0.05
 
 
 def holdout_kind(sample: Sample) -> str:
+    if sample.kind is not None:
+        return sample.kind
     if "hard_negative" in sample.tags:
         return "hard_negative"
     if not sample.labels:
         return "clean"
     if "multi_entity" in sample.tags or "long_context" in sample.tags:
-        return "multi_long"
-    return "single"
+        return "multi"
+    return "positive"
 
 
 def check_holdout_floors(samples: list[Sample]) -> list[str]:

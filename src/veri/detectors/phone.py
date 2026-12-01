@@ -1,4 +1,7 @@
-"""Thai mobile and landline numbers, local and +66 forms."""
+"""Thai mobile and landline numbers: local, +66 and 66 forms, Thai digits, area codes in parentheses.
+
+An extension (ต่อ, ext, #) is not part of the span.
+"""
 from __future__ import annotations
 
 import re
@@ -7,17 +10,22 @@ from .normalize import normalize
 from .types import Detection, DetectionType
 
 _S = r"[ .-]?"
+_D3 = r"[0-9]{3}"
+_D4 = r"[0-9]{4}"
+_MOBILE_PREFIX = r"(?:\(0[689][0-9]\)|0[689][0-9])"
 _LOCAL = (
-    r"0[689](?:[0-9]" + _S + r"[0-9]{3}|[ .-][0-9]{4})" + _S + r"[0-9]{4}"
-    r"|02" + _S + r"[0-9]{3}" + _S + r"[0-9]{4}"
-    r"|0[3-7][0-9]" + _S + r"[0-9]{3}" + _S + r"[0-9]{3}"
+    _MOBILE_PREFIX + _S + _D3 + _S + _D4
+    + r"|(?:\(0[689]\)|0[689])[ .-]" + _D4 + _S + _D4
+    + r"|(?:\(02\)|0[ .-]?2)" + _S + _D3 + _S + _D4
+    + r"|(?:\(0[3-7][0-9]\)|0[3-7][0-9])" + _S + _D3 + _S + _D3
+)
+_NATIONAL = (
+    r"[689](?:[0-9]" + _S + _D3 + r"|[ .-]" + _D4 + r")" + _S + _D4
+    + r"|2" + _S + _D3 + _S + _D4
+    + r"|[3-7][0-9]" + _S + _D3 + _S + _D3
 )
 _INTL = (
-    r"(?:\+66|66)" + _S + r"(?:"
-    r"[689](?:[0-9]" + _S + r"[0-9]{3}|[ .-][0-9]{4})" + _S + r"[0-9]{4}"
-    r"|2" + _S + r"[0-9]{3}" + _S + r"[0-9]{4}"
-    r"|[3-7][0-9]" + _S + r"[0-9]{3}" + _S + r"[0-9]{3}"
-    r")"
+    r"(?:\(\+66\)|\+66|66)" + _S + r"(?:(?:\(0\)|0)" + _S + r")?(?:" + _NATIONAL + ")"
 )
 _RE = re.compile(r"(?<![0-9])(?:" + _INTL + "|" + _LOCAL + r")(?![0-9])")
 CONFIDENCE = 0.90

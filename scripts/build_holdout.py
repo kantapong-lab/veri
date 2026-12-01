@@ -23,6 +23,11 @@ TYPES = {"THAI_ID", "PHONE", "EMAIL", "CREDIT_CARD", "BANK_ACCOUNT", "SECRET"}
 DOMAINS = {"finance_chat", "line_cs", "hr_email", "dev_support", "rag_contract", "medical_legal"}
 DIFFICULTIES = {"clean", "messy_real"}
 NEGATIVE_KINDS = {"hard_negative", "clean"}
+KINDS = {"positive", "multi", "hard_negative", "clean"}
+KIND_ALIASES = {
+    "single": "positive", "pattern": "positive", "pattern_positive": "positive",
+    "multi_long": "multi", "long": "multi", "multi_entity": "multi",
+}
 HARD_NEGATIVE_TAGS = {
     "tracking_number", "order_id", "barcode13", "invalid_id_checksum_context", "invalid_luhn_16",
     "price_or_date", "version_or_time", "placeholder_secret", "public_key", "url_no_password",
@@ -136,6 +141,9 @@ def convert_row(raw: object) -> dict:
     if kind not in NEGATIVE_KINDS and not spans:
         raise RowError("positive row has no markup")
     tag_set = list(dict.fromkeys(tags))
+    kind = KIND_ALIASES.get(kind, kind)
+    if kind not in KINDS:
+        kind = "multi" if {"multi_entity", "long_context"} & set(tag_set) else "positive"
     if kind == "hard_negative" and "hard_negative" not in tag_set:
         tag_set.append("hard_negative")
     if kind == "clean" and "none" not in tag_set:
@@ -195,8 +203,7 @@ def finalize(rows: list[dict], seed: int = SEED) -> list[dict]:
     random.Random(seed).shuffle(rows)
     out = []
     for n, row in enumerate(rows, start=1):
-        rec = {k: v for k, v in row.items() if k != "kind"}
-        out.append({"id": f"h-{n:04d}", **rec})
+        out.append({"id": f"h-{n:04d}", **row})
     return out
 
 
