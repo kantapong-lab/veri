@@ -1,6 +1,11 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
-## Latest 2026-12-01: review r11 APPROVED (supersedes everything below where they differ)
+## Newest 2026-12-01: review r14 APPROVED, detector code frozen for holdout_v2
+- be head 31bf0ab merged; veri-verify on feature/veri-phase1: 670 passed, PASS. User decisions V-7..V-9 applied.
+- Waiting on the user: who writes holdout_v2 (recommended: fresh subagents, neutral brief the user approves first, no detector code, v1 rows, taxonomy or annotation-guideline).
+- Human gate asked, NOT answered. Untracked docs/adr, docs/plan, docs/stacks, docs/strategy.md need committing. Docker untested, no test_command, ac-tests-be.md stale.
+
+## Older: review r11 APPROVED
 - feature/veri-phase1 has be head 5d7d8eb merged; veri-verify rerun on feature: 632 passed, PASS.
 - User decided V-3, V-5, V-6, B-23, B-24, D-36, D-15..D-30 (decisions.md).
 - Waiting on the user: V-7 (second-pass THAI_ID drops an overlapping PHONE/EMAIL whole; reproduced). The muffy Human gate is asked but NOT answered; do not answer it for the user.
