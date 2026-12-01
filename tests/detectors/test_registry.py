@@ -1,6 +1,6 @@
 """Overlap rule and sorting (detectors contract)."""
 from veri.detectors import Detection, DetectionType, scan
-from veri.detectors.registry import resolve
+from veri.detectors.registry import merge_overlaps
 
 ID = "1100100012342"
 
@@ -29,12 +29,10 @@ def test_bank_beats_phone():
     assert [d.type for d in out] == [DetectionType.BANK_ACCOUNT]
 
 
-def test_same_type_keeps_longer_then_earlier():
+def test_overlapping_matches_of_one_type_become_their_union():
     T = DetectionType.PHONE
-    got = resolve([Detection(T, 0, 5, 0.9), Detection(T, 3, 12, 0.9), Detection(T, 10, 12, 0.9)])
-    assert [(d.start, d.end) for d in got] == [(3, 12)]
-    tie = resolve([Detection(T, 0, 5, 0.9), Detection(T, 3, 8, 0.9)])
-    assert [(d.start, d.end) for d in tie] == [(0, 5)]
+    got = merge_overlaps([Detection(T, 10, 14, 0.9), Detection(T, 0, 5, 0.9), Detection(T, 3, 12, 0.9)])
+    assert got == [Detection(T, 0, 14, 0.9)]
 
 
 def test_detection_holds_no_value():

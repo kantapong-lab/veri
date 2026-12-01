@@ -1,8 +1,7 @@
-"""V-7 and V-8: a THAI_ID and everything overlapping it are reported as one span."""
+"""A THAI_ID and everything overlapping it are reported as one span."""
 import pytest
 
-from veri.detectors import Detection, DetectionType
-from veri.detectors.registry import merge_id_overlaps
+from veri.detectors import DetectionType
 from veri.detectors.thai_id import checksum_ok
 from veri.guard import Action, Profile, guard
 from veri.guard.masking import restore
@@ -84,38 +83,3 @@ def test_overlap_with_a_blocking_type_keeps_that_type_and_blocks(value, kind):
         (g.detection.type, g.detection.start, g.detection.end) for g in r.detections
     ] == [(kind, 5, 5 + len(value))]
     assert guard(text, Profile.MONITOR).action is Action.BLOCK
-
-
-def found(kind, start, end, confidence=0.9):
-    return Detection(kind, start, end, confidence)
-
-
-@pytest.mark.parametrize(
-    "blocking", [DetectionType.CREDIT_CARD, DetectionType.SECRET]
-)
-def test_direct_overlap_with_a_blocking_type_takes_its_type_and_confidence(blocking):
-    detections = [
-        found(DetectionType.THAI_ID, 0, 15, 0.99),
-        found(blocking, 10, 30, 0.9),
-    ]
-    assert merge_id_overlaps(detections) == [found(blocking, 0, 30, 0.9)]
-
-
-def test_chain_of_overlaps_merges_into_one_span():
-    detections = [
-        found(DetectionType.EMAIL, 18, 30),
-        found(DetectionType.THAI_ID, 0, 15, 0.99),
-        found(DetectionType.BANK_ACCOUNT, 12, 20),
-        found(DetectionType.PHONE, 28, 40),
-    ]
-    assert merge_id_overlaps(detections) == [found(DetectionType.THAI_ID, 0, 40, 0.99)]
-
-
-def test_touching_and_unrelated_detections_are_left_alone():
-    detections = [
-        found(DetectionType.THAI_ID, 0, 15, 0.99),
-        found(DetectionType.PHONE, 15, 25),
-        found(DetectionType.EMAIL, 30, 45),
-        found(DetectionType.PHONE, 40, 50),
-    ]
-    assert merge_id_overlaps(detections) == detections

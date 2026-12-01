@@ -1,4 +1,4 @@
-"""Run every detector, union overlaps around Thai IDs, then resolve by priority."""
+"""Run every detector, then union each overlapping cluster, typed by priority."""
 from __future__ import annotations
 
 from .bank_account import BankAccountDetector
@@ -48,32 +48,13 @@ def _union(cluster: list[Detection]) -> Detection:
     return Detection(top.type, cluster[0].start, end, top.confidence)
 
 
-def merge_id_overlaps(detections: list[Detection]) -> list[Detection]:
-    """Union each cluster holding a THAI_ID; keep the rest as they are."""
-    out: list[Detection] = []
-    for cluster in _clusters(detections):
-        if any(d.type is DetectionType.THAI_ID for d in cluster):
-            out.append(_union(cluster))
-        else:
-            out.extend(cluster)
-    return out
-
-
-def resolve(detections: list[Detection]) -> list[Detection]:
-    """Keep by priority; within a type longer then earlier; drop overlaps."""
-    ordered = sorted(
-        detections, key=lambda d: (PRIORITY[d.type], -(d.end - d.start), d.start)
-    )
-    kept: list[Detection] = []
-    for d in ordered:
-        if all(d.end <= k.start or d.start >= k.end for k in kept):
-            kept.append(d)
-    return sorted(kept, key=lambda d: d.start)
+def merge_overlaps(detections: list[Detection]) -> list[Detection]:
+    """Union every overlapping cluster; the result is sorted and non-overlapping."""
+    return [_union(cluster) for cluster in _clusters(detections)]
 
 
 def scan(text: str) -> list[Detection]:
     found: list[Detection] = []
     for det in DETECTORS:
         found.extend(det.scan(text))
-    visible = drop_public_material(text, found)
-    return resolve(merge_id_overlaps(visible))
+    return merge_overlaps(drop_public_material(text, found))
