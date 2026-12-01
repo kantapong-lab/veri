@@ -36,3 +36,11 @@
 - Open, needs a user decision: a candidate can start at a later group of a grouped 0X phone, so `081-234-5678 005 007` and `02-123-4567 000009` are still CREDIT_CARD and lose the PHONE match (random tails, 3000 each: 223 for mobile + two 3-digit groups, 235 for 02 landline + 6 digits). Closing it by skipping every later group would hide a real card written after a number, so it was not changed. Listed in taxonomy Known limitations.
 - Also: an unseparated phone plus 3 digits is now never a card and is not PHONE (embedded-number rule); about 1 in 10 are still THAI_ID because the ID check accepts a leading 0 (313 of 3000, unchanged rule). `contract/detectors.md` (B-20) and `ac-tests-be.md` still stale.
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 10, branch be/veri-phase1 (7479f3a)
+
+- Done: user decision B-24. `_is_placeholder_password` in `secrets.py` exempts only a whole password equal to `password`, `passwd`, `changeme`, `example` or `dummy` (any case). Substring and repeated-character exemptions removed; API-key placeholder rules unchanged. 8 new positive cases red before the change; after it `uv run veri-verify` exit 0, 584 tests.
+- Dev numbers on holdout_v1, unverified, not DoD: SECRET F1 0.994 -> 0.994 (165 TP, 0 FP, 2 FN both times), hard-negative FPR 0.013 -> 0.013 (4/300). SECRET predictions per row are identical, so no holdout label newly contradicts the code. h-0542 and h-0809 were already SECRET misses and still are.
+- Files: `src/veri/detectors/secrets.py`, `tests/detectors/test_category_rules.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Now stale, architect-owned: `contract/detectors.md` line 63 ("Open B-24: the code skips more than this list") and `contract/limitations.md` line 26 (the B-24 leak).
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
