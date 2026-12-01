@@ -25,9 +25,14 @@ class GuardResult:
 
 
 def guard(text: str, profile: Profile) -> GuardResult:
+    """Screen text under a profile.
+
+    The top-level action is what strict_pdpa would do, also under monitor
+    (ADR 0001); monitor leaves the text unchanged and marks every detection
+    LOG_ONLY. A BLOCK result has empty sanitized text and no mask_map.
+    """
     detections = scan(text)
     strict = TABLES[Profile.STRICT_PDPA]
-    # Top-level action is what strict_pdpa would do, also under monitor (ADR 0001).
     top = most_severe([strict[d.type] for d in detections])
     table = TABLES[profile]
     items = [GuardDetection(d, table[d.type]) for d in detections]

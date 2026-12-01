@@ -20,7 +20,7 @@ def found(text):
         "378282246310005",
         "3782 822463 10005",
         "6011111111111117",
-        "4222222222222",  # 13-digit Visa test number
+        "4222222222222",
         "๔๑๑๑๑๑๑๑๑๑๑๑๑๑๑๑",
     ],
 )
@@ -49,7 +49,6 @@ def test_too_short_or_long():
 
 
 def test_valid_thai_id_is_not_a_card():
-    # 13 digits that pass both Luhn and the ID checksum belong to THAI_ID
     from veri.detectors.thai_id import checksum_ok
 
     for n in range(1_000_000_000_000, 1_000_000_001_000):

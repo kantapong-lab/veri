@@ -3,7 +3,7 @@ import pytest
 
 from veri.detectors.thai_id import ThaiIdDetector, checksum_ok
 
-VALID = "1100100012342"  # synthetic, province digits 00, valid checksum
+VALID = "1100100012342"
 BAD = "1100100012343"
 det = ThaiIdDetector()
 

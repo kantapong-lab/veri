@@ -37,7 +37,7 @@ def test_ac3_composition_floors(samples):
 
 
 def test_ac3_messy_and_hard_negatives_present(samples):
-    tags = composition(samples)["tags"]
+    tags = composition(samples).tags
     for t in ("messy_spaces", "messy_thai_digits", "messy_typo", "messy_mixed_script", "hard_negative"):
         assert tags[t] >= 20
     assert tags["hard_negative"] >= 100
@@ -74,7 +74,6 @@ def test_generator_is_deterministic(tmp_path):
     assert a == b and len(a) == 500
 
 
-# ---- loader rejections
 def write(tmp_path, *rows):
     p = tmp_path / "b.jsonl"
     p.write_text("\n".join(r if isinstance(r, str) else json.dumps(r) for r in rows) + "\n", encoding="utf-8")

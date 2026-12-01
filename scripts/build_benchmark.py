@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from veri.eval.benchmark import check_floors, load  # noqa: E402
+from veri.eval.benchmark import check_floors, load
 
 SEED = 20261201
 THAI_TABLE = str.maketrans("0123456789", "๐๑๒๓๔๕๖๗๘๙")
@@ -29,7 +29,6 @@ ALNUM = string.ascii_letters + string.digits
 B64 = string.ascii_letters + string.digits + "+/"
 
 
-# ---------------------------------------------------------------- helpers
 def luhn_ok(s: str) -> bool:
     total = 0
     for i, ch in enumerate(reversed(s)):
@@ -70,7 +69,6 @@ def luhn_complete(prefix: str, length: int, rng: random.Random) -> str:
     raise AssertionError
 
 
-# ---------------------------------------------------------------- value styles
 def fmt_id(rng: random.Random, i: int) -> tuple[str, set[str]]:
     d = gen_id(rng)
     dashed = f"{d[0]}-{d[1:5]}-{d[5:10]}-{d[10:12]}-{d[12]}"
@@ -199,8 +197,6 @@ def secret_value(rng: random.Random, kind: int) -> str:
     return f"{scheme}://{user}:{rs(ALNUM, 12)}@{host}:{port}/appdb"
 
 
-# ---------------------------------------------------------------- templates
-# (lang, format with one {v}); keywords for BANK are kept inside the window.
 T = {
     "THAI_ID": {
         "normal": [
@@ -380,7 +376,6 @@ def multi_rows(rng: random.Random) -> list[dict]:
     return rows
 
 
-# ---------------------------------------------------------------- hard negatives
 def hn_row(text_parts: list[str], lang: str, family: str, tags: set[str]) -> dict:
     return row("".join(text_parts), lang, [], sorted({"hard_negative", family} | tags))
 
@@ -406,7 +401,6 @@ def hard_negatives(rng: random.Random) -> list[dict]:
     rows: list[dict] = []
     typo_tag = {"messy_typo"}
 
-    # 1. 13-digit non-IDs (bad checksum, also failing Luhn)
     templ = [
         ("th", "เลขที่ใบเสร็จ {v} ออกเมื่อวานนี้"),
         ("th", "รหัสสินค้า {v} หมดสต็อกแล้ว"),
@@ -427,7 +421,6 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         pre, post = fmt.split("{v}")
         rows.append(hn_row([pre, v, post], lang, "hn_id_bad_checksum", tags))
 
-    # 2. 13-19 digits failing Luhn
     templ = [
         ("th", "หมายเลขซีเรียล {v} ของอุปกรณ์"),
         ("en", "Serial number {v} on the label."),
@@ -448,7 +441,6 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         pre, post = fmt.split("{v}")
         rows.append(hn_row([pre, v, post], lang, "hn_luhn_fail", tags))
 
-    # 3. 10-12 digits without a bank keyword (typo'd keywords are not keywords)
     templ = [
         ("th", "หมายเลขพัสดุ {v} กำลังจัดส่ง"),
         ("en", "Tracking number {v} is out for delivery."),
@@ -474,7 +466,6 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         pre, post = fmt.split("{v}")
         rows.append(hn_row([pre, v, post], lang, "hn_bank_no_keyword", tags))
 
-    # 4. '@' without a valid address
     snippets = [
         "meet me @ 5pm at the lobby", "follow @somchai_test on social", "สั่ง 3 ชิ้น @ ราคาชิ้นละ 20 บาท",
         "user@localhost is the dev login", "write to name@domain (placeholder)", "just a@b",
@@ -494,19 +485,18 @@ def hard_negatives(rng: random.Random) -> list[dict]:
             lang = "mixed"
         rows.append(hn_row([text], lang, "hn_at_no_address", tags))
 
-    # 5. phone-like digits inside a longer number (adjacent digits)
     for i in range(22):
         phone = "0" + rng.choice("689") + digits(rng, 8)
         while True:
             kind = i % 4
             if kind == 0:
-                d = digits(rng, 1, first="12345") + phone  # 11 digits
+                d = digits(rng, 1, first="12345") + phone
             elif kind == 1:
-                d = phone + digits(rng, 2)  # 12 digits
+                d = phone + digits(rng, 2)
             elif kind == 2:
-                d = digits(rng, 2) + phone + digits(rng, 2)  # 14 digits
+                d = digits(rng, 2) + phone + digits(rng, 2)
             else:
-                d = digits(rng, 3, first="12345") + phone + digits(rng, 3)  # 16 digits
+                d = digits(rng, 3, first="12345") + phone + digits(rng, 3)
             if not luhn_ok(d) and not (len(d) == 13 and id_ok(d)):
                 break
         v = thai(d) if i % 5 == 4 else d
@@ -515,7 +505,6 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         pre, post = fmt.split("{v}")
         rows.append(hn_row([pre, v, post], "th" if fmt[0] > "z" else "en", "hn_phone_embedded", tags))
 
-    # 6. near-miss key prefixes
     def rs(alpha: str, a: int, b: int) -> str:
         return "".join(rng.choice(alpha) for _ in range(rng.randint(a, b)))
 

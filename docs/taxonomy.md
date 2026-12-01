@@ -2,7 +2,7 @@
 
 Scope: six types found by `veri.detectors`. Names, addresses, plates, organizations (NER), passport, PromptPay, JWT/Bearer heuristics, generic `api_key=` assignments and zero-width or homoglyph obfuscation are not detected in Phase 1.
 
-Sources of truth: detector rules in `.team/veri-phase1/contract/detectors.md`, actions in ADR 0001 (`docs/adr/0001-phase1-mvp-scope-and-profile-actions.md`). All examples are fake.
+Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-architecture.md` and the modules under `src/veri/detectors/`, actions in ADR 0001 (`docs/adr/0001-phase1-mvp-scope-and-profile-actions.md`). All examples are fake.
 
 | id | severity | PDPA relevance | example | validator | `monitor` action | `strict_pdpa` action |
 |---|---|---|---|---|---|---|

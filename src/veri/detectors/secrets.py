@@ -7,11 +7,11 @@ from .types import Detection, DetectionType
 
 _B = r"(?<![A-Za-z0-9_-])"
 _KEY_PATTERNS = [
-    re.compile(_B + r"(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])"),  # AWS access key id
-    re.compile(_B + r"sk-(?:proj-)?[A-Za-z0-9_-]{20,200}(?![A-Za-z0-9_-])"),  # OpenAI
-    re.compile(_B + r"(?:sk_live|sk_test|rk_live)_[A-Za-z0-9]{16,99}(?![A-Za-z0-9_])"),  # Stripe
-    re.compile(_B + r"gh[pousr]_[A-Za-z0-9]{36,255}(?![A-Za-z0-9_])"),  # GitHub
-    re.compile(_B + r"github_pat_[A-Za-z0-9_]{22,255}(?![A-Za-z0-9_])"),  # GitHub fine-grained
+    re.compile(_B + r"(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])"),
+    re.compile(_B + r"sk-(?:proj-)?[A-Za-z0-9_-]{20,200}(?![A-Za-z0-9_-])"),
+    re.compile(_B + r"(?:sk_live|sk_test|rk_live)_[A-Za-z0-9]{16,99}(?![A-Za-z0-9_])"),
+    re.compile(_B + r"gh[pousr]_[A-Za-z0-9]{36,255}(?![A-Za-z0-9_])"),
+    re.compile(_B + r"github_pat_[A-Za-z0-9_]{22,255}(?![A-Za-z0-9_])"),
 ]
 _PEM_BEGIN = re.compile(r"-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----")
 _PEM_END = re.compile(r"-----END [A-Z ]{0,30}PRIVATE KEY-----")
@@ -47,6 +47,6 @@ class SecretDetector:
         for m in _CONN.finditer(text):
             end = m.end()
             while end > m.start() and text[end - 1] in _TRAILING:
-                end -= 1  # sentence punctuation is not part of the URL
+                end -= 1
             out.append(Detection(self.type, m.start(), end, CONN_CONFIDENCE))
         return out

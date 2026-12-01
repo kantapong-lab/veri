@@ -38,9 +38,9 @@ def test_phone_forms(value):
 @pytest.mark.parametrize(
     "text",
     [
-        "0712345678",  # 07x is landline only with 9 digits total
+        "0712345678",
         "0112345678",
-        "08123456789",  # 11 digits
+        "08123456789",
         "10812345678",
         "081234567890",
         "call 12345",
@@ -53,7 +53,7 @@ def test_not_phone(text):
 
 def test_embedded_in_longer_number():
     assert found("ref 99081234567811") == []
-    assert found("x0812345678") == ["0812345678"]  # a letter is not a digit
+    assert found("x0812345678") == ["0812345678"]
     assert found("00812345678") == []
 
 

@@ -27,7 +27,7 @@ class CreditCardDetector:
         out: list[Detection] = []
         i = 0
         while i < len(runs):
-            ends: list[tuple[int, int]] = []  # (last run index, digit total)
+            ends: list[tuple[int, int]] = []
             total = 0
             j = i
             while j < len(runs):
@@ -52,7 +52,7 @@ class CreditCardDetector:
                 if not luhn_ok(digits):
                     continue
                 if total == 13 and thai_id_checksum_ok(digits):
-                    continue  # a valid Thai ID is left to THAI_ID
+                    continue
                 out.append(Detection(self.type, runs[i][0], runs[j][1], CONFIDENCE))
                 i = j + 1
                 accepted = True

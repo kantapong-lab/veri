@@ -63,5 +63,5 @@ class AuditLog:
                 self._path.parent.mkdir(parents=True, exist_ok=True)
                 with open(self._path, "a", encoding="utf-8") as f:
                     f.write(line)
-        except OSError as exc:  # fail open for availability
+        except OSError as exc:
             print(f"audit write failed: {type(exc).__name__}", file=sys.stderr)

@@ -32,12 +32,12 @@ def test_with_keyword(text, value):
     [
         "tracking number 1234567890",
         "1234567890",
-        "Pls transfer to acount 1234567890",  # typo of keyword
+        "Pls transfer to acount 1234567890",
         "เลขที่บัญช 1234567890",
-        "account " + "x" * 50 + " 1234567890",  # keyword too far
-        "account\n1234567890",  # different line
-        "บัญชี 123456789",  # 9 digits
-        "บัญชี 1234567890123",  # 13 digits
+        "account " + "x" * 50 + " 1234567890",
+        "account\n1234567890",
+        "บัญชี 123456789",
+        "บัญชี 1234567890123",
     ],
 )
 def test_without_keyword_or_wrong_length(text):
