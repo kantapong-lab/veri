@@ -2,7 +2,7 @@
 
 Platform: web (backend HTTP API only; no UI). Runtime: Python 3.11, CPU only. No `deploy.md` exists yet: runtime match is N/A until devops writes it; devops must pin `python:3.11-slim`-class image to the same minor.
 
-Stack is user-decided (decisions.md 2): Python 3.11, FastAPI, uvicorn, uv, pytest. Exact dependency versions come from `uv.lock`, never from this file. FastAPI has no practices file or `docs/stacks/` note yet: see blocker B-1 in the hand-off.
+Stack is user-decided (decisions.md 2): Python 3.11, FastAPI, uvicorn, uv, pytest. Exact dependency versions come from `uv.lock`, never from this file; FastAPI is 0.x (minor releases may break), so BE pins the exact version (stack note `docs/stacks/fastapi.md` saw 0.165.0, marked verify) and bumps it deliberately. `pyproject.toml` sets `requires-python = ">=3.11"`. Pydantic v2 models only. No linter is added without a decision. BE and QA follow `docs/stacks/fastapi.md`; whole-suite command `uv run pytest`.
 
 ## Options considered (hard-to-reverse parts)
 | Choice | Options | Picked and why |
@@ -24,7 +24,7 @@ Stack is user-decided (decisions.md 2): Python 3.11, FastAPI, uvicorn, uv, pytes
 - `uv run veri-verify`: the ONE command (AC-22). Runs pytest, then `veri-eval` (default flags, so unverified samples only warn), then `veri-latency`; prints a summary; exit 0 only if all three pass
 - `uv run veri-eval [--benchmark PATH] [--min-f1 0.92] [--max-fpr 0.03] [--require-verified]`
 - `uv run veri-latency [--url URL] [--runs 300] [--max-p95-ms 25]`: default drives the ASGI app in-process through `httpx`; `--url` hits a live server (devops uses it against the container)
-- Serve: `uv run uvicorn veri.api.app:create_app --factory --host 0.0.0.0 --port 8000`
+- Serve: `uv run uvicorn veri.api.app:app --host 0.0.0.0 --port 8000` (`app.py` exposes module-level `app = create_app()`; tests call `create_app()` with their own config). Install: `uv sync --frozen`
 
 ## Config (environment variables, read once at startup in `config.py`)
 | Name | Default | Meaning |

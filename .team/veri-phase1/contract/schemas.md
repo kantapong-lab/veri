@@ -14,7 +14,7 @@ No database and no migrations. Three file or wire formats follow. HTTP request a
 | `labels` | array | objects `{type,start,end}`; `type` is a `DetectionType`; offsets are code points, end exclusive; `text[start:end]` is the value; labels do not overlap; `[]` for a negative |
 | `source` | string | `synthetic-llm-draft` for generated rows; a reviewer may change it to `reviewed` |
 | `verified` | boolean | `false` on every generated row; only the user flips it after review |
-| `tags` | array of string, optional | closed vocabulary below. ADDITIVE to the user's schema (D-8): needed so AC-3 and the false-positive rate are countable |
+| `tags` | array of string, optional | closed vocabulary below. ADDITIVE to the user's schema (D-8, user-confirmed): needed so AC-3 and the false-positive rate are countable |
 
 `tags` vocabulary: `messy_spaces`, `messy_thai_digits`, `messy_typo`, `messy_mixed_script`, `hard_negative`. Rule: a `hard_negative` row has `labels == []`.
 
@@ -35,6 +35,7 @@ The loader rejects (exit 2 in `veri-eval`): bad JSON, a missing or extra field o
 - `types` sorted unique; `counts` per type; `ts` UTC ISO-8601 with `Z`
 - `VERI_PRIVACY_MODE=false` adds `"spans":[{"type":"EMAIL","start":4,"end":20}]` only
 - Only 200 responses are audited; 413 and 422 rejections are not (open question O-1 in the ADR)
+- Each write opens the file in append mode, writes one line and closes it (no handle held across requests, per `docs/stacks/fastapi.md`); a `threading.Lock` keeps lines whole
 - A write failure is printed to stderr and the request still answers (fail open for availability; D-9)
 
 ## Eval report (stdout of `veri-eval`)

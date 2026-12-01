@@ -6,7 +6,7 @@ Screens one prompt. Synchronous `def` handler (runs in the threadpool); detectio
 | Field | Type | Rule |
 |---|---|---|
 | `text` | string | required, strict string (a number or null is 422), may be empty, at most `VERI_MAX_TEXT_CHARS` |
-| `profile` | string | optional, `monitor` or `strict_pdpa`; default `strict_pdpa` (fail closed, D-6); any other value is 422 |
+| `profile` | string | optional, `monitor` or `strict_pdpa`; default `strict_pdpa` (fail closed, D-6, user-confirmed); any other value is 422 |
 
 Unknown extra fields are 422 (`extra=forbid`).
 
@@ -25,7 +25,7 @@ Unknown extra fields are 422 (`extra=forbid`).
 | `detections[].type` | string | a `DetectionType` |
 | `detections[].confidence` | number | fixed per type, see [detectors](../detectors.md) |
 | `detections[].span` | object | `{start,end}`, code points into the ORIGINAL `text`, end exclusive. UTF-16 clients must convert |
-| `detections[].action` | string | per-detection action from the profile table. ADDITIVE to the user's shape (D-5): without it "all detections are LOG_ONLY" (AC-13) is untestable |
+| `detections[].action` | string | per-detection action from the profile table. ADDITIVE to the user's shape (D-5, user-confirmed): without it "all detections are LOG_ONLY" (AC-13) is untestable |
 | `sanitized_text` | string | see the table below; never null |
 | `mask_map` | object | placeholder to original value; empty unless the action is `MASK` |
 

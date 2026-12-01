@@ -25,7 +25,7 @@ AC-1 to AC-22, each mapped to a contract part and the module that implements it:
 none needed (single process, no datastore beyond an append-only log, no third party; the module layout is in [stack]).
 
 ## Decisions
-ADR 0002 (stack and detector architecture, risks): `docs/adr/0002-phase1-stack-and-detector-architecture.md`. Open blocker: B-1, FastAPI has no stack note.
+ADR 0002 (stack and detector architecture, risks): `docs/adr/0002-phase1-stack-and-detector-architecture.md`. Stack note: `docs/stacks/fastapi.md` (read; contract aligned in r2).
 
 [stack]: contract/stack.md
 [detectors]: contract/detectors.md

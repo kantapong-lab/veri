@@ -14,3 +14,9 @@ Source plan (Thai): https://claude.ai/artifact/Hqw1T7pcRoSwLFLrbRDrM5
 6. Definition of done, all measured on the human-reviewed benchmark: F1 >= 92% on regex-covered types; false-positive rate < 3% on hard negatives; p95 < 25 ms per request on CPU inside Docker for prompts up to ~2,000 chars; CPU-only Docker image gives a working /v1/guard/input in < 15 min on a fresh machine; ONE command (pytest + benchmark script) reruns everything.
 
 Other: no UI, backend only. Never deploy. Dev machine has an RTX 4060 but Phase 1 needs no GPU.
+
+## Confirmed by the user after architect r1 (binding)
+- D-5: per-detection `action` field added to the response shape: CONFIRMED.
+- D-6: `profile` optional, default `strict_pdpa` (fail closed): CONFIRMED.
+- D-8: benchmark JSONL gets optional `tags` field (messy_*, hard_negative): CONFIRMED.
+- D-10: eval scores all rows; DoD claimed only from `veri-eval --require-verified` exit 0; one command `uv run veri-verify`: CONFIRMED.
