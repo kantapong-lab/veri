@@ -9,17 +9,19 @@ import argparse
 import sys
 from pathlib import Path
 
-from .benchmark import BenchmarkError, load
-from .metrics import Report, evaluate
+from veri.detectors.types import DetectionType
 
-DEFAULT_BENCHMARK = "data/benchmark.jsonl"
+from .benchmark import BenchmarkError, check_holdout_floors, load
+from .metrics import Report, evaluate, fpr_by_tag, memoized, slice_reports
+
+DEFAULT_DATASET = "data/regression_unit.jsonl"
 
 
 def _default_path() -> str:
-    cwd = Path(DEFAULT_BENCHMARK)
+    cwd = Path(DEFAULT_DATASET)
     if cwd.exists():
         return str(cwd)
-    return str(Path(__file__).resolve().parents[3] / DEFAULT_BENCHMARK)
+    return str(Path(__file__).resolve().parents[3] / DEFAULT_DATASET)
 
 
 def format_report(report: Report) -> str:
@@ -36,15 +38,41 @@ def format_report(report: Report) -> str:
     return "\n".join(lines)
 
 
+def format_slices(samples, scanner) -> str:
+    types = [t.value for t in DetectionType]
+    lines: list[str] = []
+    for attribute in ("domain", "length_bucket"):
+        reports = slice_reports(samples, attribute, scanner)
+        if not reports:
+            continue
+        lines.append("")
+        lines.append(f"F1 per type by {attribute} (- = no labels and no detections)")
+        lines.append(f"{attribute:<16}{'rows':>6}" + "".join(f"{t:>14}" for t in types))
+        for value, report in reports.items():
+            rows = sum(1 for s in samples if getattr(s, attribute) == value)
+            cells = []
+            for score in report.per_type:
+                empty = score.tp + score.fp + score.fn == 0
+                cells.append(f"{'-' if empty else format(score.f1, '.3f'):>14}")
+            lines.append(f"{value:<16}{rows:>6}" + "".join(cells))
+    by_tag = fpr_by_tag(samples, scanner)
+    if by_tag:
+        lines.append("")
+        lines.append("hard-negative FPR per tag")
+        for tag, (hits, rows) in by_tag.items():
+            lines.append(f"{tag:<30}{hits:>4}/{rows:<4}{hits / rows:>8.3f}")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="veri-eval")
-    ap.add_argument("--benchmark", default=None)
+    ap.add_argument("--dataset", "--benchmark", dest="dataset", default=None)
     ap.add_argument("--min-f1", type=float, default=0.92)
     ap.add_argument("--max-fpr", type=float, default=0.03)
     ap.add_argument("--require-verified", action="store_true")
     args = ap.parse_args(argv)
 
-    path = args.benchmark or _default_path()
+    path = args.dataset or _default_path()
     try:
         samples = load(path)
     except BenchmarkError as exc:
@@ -54,8 +82,15 @@ def main(argv: list[str] | None = None) -> int:
         print("benchmark invalid: no rows", file=sys.stderr)
         return 2
 
-    report = evaluate(samples)
+    scanner = memoized()
+    report = evaluate(samples, scanner)
     print(format_report(report))
+    slices = format_slices(samples, scanner)
+    if slices:
+        print(slices)
+    if any(s.domain for s in samples):
+        problems = check_holdout_floors(samples)
+        print("holdout composition: " + ("ok" if not problems else "; ".join(problems)))
     unverified = report.total - report.verified
 
     if args.require_verified and unverified:

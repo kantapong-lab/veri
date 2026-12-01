@@ -78,3 +78,46 @@ def evaluate(
     return Report(
         per_type, micro, hn_rows, hn_hits, sum(1 for s in samples if s.verified), len(samples)
     )
+
+
+def memoized(scanner: Callable[[str], list[Detection]] = scan) -> Callable[[str], list[Detection]]:
+    cache: dict[str, list[Detection]] = {}
+
+    def run(text: str) -> list[Detection]:
+        if text not in cache:
+            cache[text] = scanner(text)
+        return cache[text]
+
+    return run
+
+
+def slice_reports(
+    samples: list[Sample],
+    attribute: str,
+    scanner: Callable[[str], list[Detection]] = scan,
+) -> dict[str, Report]:
+    """Report per value of a Sample attribute (domain, length_bucket); rows without it are skipped."""
+    groups: dict[str, list[Sample]] = {}
+    for s in samples:
+        value = getattr(s, attribute)
+        if value is not None:
+            groups.setdefault(value, []).append(s)
+    return {value: evaluate(rows, scanner) for value, rows in sorted(groups.items())}
+
+
+def fpr_by_tag(
+    samples: list[Sample], scanner: Callable[[str], list[Detection]] = scan
+) -> dict[str, tuple[int, int]]:
+    """Per tag on hard-negative rows: (rows with a detection, rows)."""
+    out: dict[str, list[int]] = {}
+    for s in samples:
+        if "hard_negative" not in s.tags:
+            continue
+        hit = 1 if scanner(s.text) else 0
+        for tag in s.tags:
+            if tag == "hard_negative":
+                continue
+            entry = out.setdefault(tag, [0, 0])
+            entry[0] += hit
+            entry[1] += 1
+    return {tag: (v[0], v[1]) for tag, v in sorted(out.items())}
