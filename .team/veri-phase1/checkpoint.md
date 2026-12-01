@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step 11 · round 1
+Updated: step 12 · closed
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -8,13 +8,7 @@ VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sampl
 lane: feature · skipped 3b, 3c, 3d, designer, frontend-dev
 
 ## Status
-human-gate: approved 2026-12-01
-test-gate: skipped (no test_command)
-base: main
-route: feature · intake: 0 asked
-owner: both
-next: step 6 · user · answer V-3, then V-5, then D-15..D-30, before architect fixes B-20; r7 (7df39a5) merged; read RESUME.md "Update" first (do not re-pipe the duplicate r7 review)
-gate 2b passed · user: "Approve" · 2026-12-01
+closed
 
 ## Decisions in force
 D-5 per-detection action, D-6 default profile strict_pdpa, D-8 + hn_* tags, D-10 DoD only from --require-verified; V-1 13-digit is THAI_ID only if ID checksum passes, else other detectors. Full list: decisions.md
