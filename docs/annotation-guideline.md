@@ -33,7 +33,8 @@
 - เป็นบวก: คีย์รูปแบบจริง (AWS `AKIA`/`ASIA` + 16 ตัว, OpenAI `sk-`, Stripe `sk_live_`, GitHub `ghp_` ฯลฯ) ค่าสุ่มที่ปลอมขึ้น, connection string แบบ `scheme://user:password@host`, และ private key block
 - เป็นลบ: ค่า placeholder เช่น `sk-xxxxxxxx` หรือ `YOUR_API_KEY` (`placeholder_secret`), public key (`public_key`), URL ที่ไม่มี password (`url_no_password`)
 - git SSH URL เช่น `git@github.com:org/repo.git` ไม่ใช่ SECRET และไม่ใช่ EMAIL (`git_ssh_url`)
-- placeholder ที่ตัวตรวจถือเป็นลบ: ตัว x ซ้ำ, ตัวอักษรซ้ำยาว, คำว่า your/example/dummy/changeme/test ในส่วนค่า, password ใน connection string ที่เป็น `password`, `passwd`, `changeme`, `example`, `dummy`; รหัสผ่านอ่อนที่ใช้จริงได้ เช่น `123456`, `secret`, `pass` เป็นบวก
+- placeholder ของ API key ที่ตัวตรวจถือเป็นลบ: ตัว x ซ้ำ, ตัวอักษรซ้ำยาว, คำว่า your/example/dummy/changeme/test ในส่วนค่า
+- password ใน connection string เป็นลบเฉพาะเมื่อทั้งค่าตรงกับ `password`, `passwd`, `changeme`, `example`, `dummy` (ไม่สนตัวพิมพ์) ค่าอื่นเป็นบวกทั้งหมด รวมถึงค่าที่มีคำเหล่านี้เป็นส่วนหนึ่ง (`YOUR_PASSWORD`, `example1`) ตัวอักษรซ้ำ (`xxxxxxxx`) และรหัสผ่านอ่อน (`123456`, `secret`, `pass`)
 - public key (ssh-rsa, ssh-ed25519, `BEGIN PUBLIC KEY`) ตัว key เองเป็นลบ แต่บล็อก `PUBLIC KEY` และ SSH key ไม่ยกเว้น `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE`, `BANK_ACCOUNT`: ค่าที่เข้าเงื่อนไข type เหล่านี้ภายในหรือข้าง key เป็นบวก ยกเว้นได้เฉพาะ `EMAIL` ในบรรทัด SSH key ที่โครงสร้างถูกต้อง (SSH wire format) รวมคอมเมนต์ ผลที่ยอมรับแล้ว: public key จริงบางตัวอาจถูก mask
 
 ## EMAIL, PHONE, CREDIT_CARD
