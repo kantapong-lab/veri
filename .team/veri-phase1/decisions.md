@@ -28,3 +28,4 @@ Other: no UI, backend only. Never deploy. Dev machine has an RTX 4060 but Phase 
 
 ## Confirmed by the user after code review r7 (binding)
 - V-3 (2026-12-01): D-18 REJECTED. User (translated): the national ID checksum is itself the proof of an ID; a 13-digit number that fails it must go on to be validated against the credit card conditions. So 13 digits are judged by the same card conditions as 14-19 digits (grouping rule, Luhn), no leading-4 requirement; a number passing the ID checksum stays THAI_ID. Same as V-1 final. To do: credit_card.py, tests, docs/annotation-guideline.md, taxonomy.
+- V-5 (2026-12-01): ACCEPTED the recommendation. A PUBLIC KEY block or SSH key never suppresses SECRET, CREDIT_CARD or THAI_ID matches; only EMAIL may be suppressed there (this also keeps PHONE and BANK_ACCOUNT). Accepted cost: some real public keys may be masked. Narrows D-21. To do: public_key.py, registry.py, tests.
