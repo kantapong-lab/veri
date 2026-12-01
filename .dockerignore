@@ -1,0 +1,16 @@
+.git
+.gitattributes
+.gitignore
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.team
+.worktrees
+audit
+tests
+data
+docs
+scripts
+Dockerfile
+.dockerignore
