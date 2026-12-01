@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step 4 · round 13
+Updated: step 4 · round 14
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -26,15 +26,15 @@ D-5 per-detection action, D-6 default profile strict_pdpa, D-8 + hn_* tags, D-10
 None.
 
 ## History
-- earlier rounds, one line each in rounds/: earlier rounds, one line each in rounds/ and step 4 r11
-- step 6 r7: Approve: B-20 closed, V-3/V-5/B-24/D-36 verified by reading, tests not run; V-7 for PM, minor BE suggestions [6-r7]
+- earlier rounds, one line each in rounds/: earlier rounds, one line each in rounds/ and step 6 r7
 - step 6 r11: Approve: B-20 closed, V-3/V-5/B-24/D-36 verified by reading, tests not run; V-7 for PM, minor BE suggestions [6-r11]
 - step 3 r4: Contract and AC note aligned to 31bf0ab union rule (static read, no tests run); no code-vs-V-9 conflict [3-r4]
 - step 4 r12: 4147a75 verify 0 (655 tests). holdout_v1 DEV, no DoD, before->after: THAI_ID .998->.998, PHONE .996->.996, EMAIL .993->. [4-r12]
 - step 4 r13: 7870dbe verify 0, 659 tests. holdout_v1 DEV (no DoD) same before/after: ID .998 PHONE .996 EMAIL .993 BANK .999 HN-FPR . [4-r13]
+- step 4 r14: 31bf0ab verify 0, 670 tests. DEV F1 before=after: ID .998 PHONE .996 EMAIL .993 CARD .996 BANK .999 SECRET .994; HN-FPR [4-r14]
 
-[6-r7]: rounds/6-r7.md
 [6-r11]: rounds/6-r11.md
 [3-r4]: rounds/3-r4.md
 [4-r12]: rounds/4-r12.md
 [4-r13]: rounds/4-r13.md
+[4-r14]: rounds/4-r14.md
