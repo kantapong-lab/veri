@@ -1,5 +1,12 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
+## Update 2026-12-01, after resume (supersedes the sections below where they differ)
+- User approved: holdout_v1 is a DEV set; build a fresh blind holdout_v2 for DoD; user verifies v2 labels.
+- backend-dev r7 done (be/veri-phase1 head 7df39a5): reports 532 tests, verify exit 0, v1 dev F1 PHONE 0.996, BANK 0.999 (tuned on v1, not evidence).
+- Review r7: B-17,18,19,21,22 closed; B-20 (contract drift, Architect) open. muffy saved it as review-6.md / handoff r6 (round numbering is off by one), so `next.mjs step` asks for a duplicate r7 review: do NOT re-pipe it (counter is 3/3, another reject on B-20 may escalate).
+- Waiting on the user, one at a time: V-3 (accept D-18, 13-digit card only if it starts with 4; asked), V-5 (crafted PUBLIC KEY wrapper can hide a key/card), then confirm D-15..D-30 for the contract.
+- After that: architect fixes B-20 (and backend-dev if V-3/V-5 change code), review, then holdout_v2 only after detector code is frozen, written by generators that see docs/annotation-guideline.md but no detector code and no v1 rows, reserved email domains.
+
 ## Where things are
 - Worktrees: feature = E:/projects/veri/.worktrees/feature-veri-phase1 (branch feature/veri-phase1, reviewed through round 4); backend = E:/projects/veri/.worktrees/be-veri-phase1 (branch be/veri-phase1, clean). Muffy 2.1.6 installed (devops agent retired; backend-dev owns Dockerfile).
 - be/veri-phase1 commits after the last review: e84d0e2 holdout tooling + rename benchmark.jsonl -> regression_unit.jsonl; 31dda77 data/holdout_v1.jsonl as generated (1,002 rows, unverified); 723d896 category detector fixes. These are NOT merged into the feature worktree and NOT reviewed (reviewer approved only up to 21d0bba).

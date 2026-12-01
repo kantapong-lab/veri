@@ -12,7 +12,7 @@ test-gate: skipped (no test_command); user ran `uv run veri-verify` by hand: pas
 base: main
 route: feature · intake: 0 asked
 owner: both
-next: PAUSED by user 2026-12-01. Human gate rejected (holdout benchmark first); r6 fixes committed on be/veri-phase1 but NOT merged into feature/veri-phase1. Resume: see RESUME.md
+next: step 6 · user · answer V-3, then V-5, then D-15..D-30, before architect fixes B-20; r7 (7df39a5) merged; read RESUME.md "Update" first (do not re-pipe the duplicate r7 review)
 gate 2b passed · user: "Approve" · 2026-12-01
 
 ## Decisions in force
