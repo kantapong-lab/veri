@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step setup · round 0
+Updated: step 1 · round 1
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -17,10 +17,12 @@ next: setup done · Orchestrator · run next.mjs step
 none
 
 ## Loop counters
-none
+None.
 
 ## Open blockers
-none
+None.
 
 ## History
-none
+- step 1 r1: Brief at L0/L1-lite; greenfield, session decisions absent so all choices (assumed); recommend regex+checksum FastAPI. [1-r1]
+
+[1-r1]: rounds/1-r1.md
