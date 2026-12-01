@@ -1,6 +1,11 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
-## Newest 2026-12-01: review r14 APPROVED, detector code frozen for holdout_v2
+## Newest 2026-12-01: holdout_v2 generated, UNVERIFIED, never scored
+- data/holdout_v2.jsonl (1,002 rows, 450/150/300/102, verified=false) from 6 blind writers (brief holdout-v2-brief.md). Assembled with scripts/build_holdout.py with SPLIT overridden to holdout_v2; no detector was run on it.
+- DO NOT run veri-eval, a detector or any tuning on v2, and let no dev agent read it, until the user has verified labels. Code is frozen at be head 31bf0ab.
+- Review files: holdout-v2-review/ (00-flagged.md first: 8 hard negatives whose digits pass a checksum). Never set verified=true without the user's own statement and reviewer name.
+
+## Older: review r14 APPROVED, detector code frozen for holdout_v2
 - be head 31bf0ab merged; veri-verify on feature/veri-phase1: 670 passed, PASS. User decisions V-7..V-9 applied.
 - Waiting on the user: who writes holdout_v2 (recommended: fresh subagents, neutral brief the user approves first, no detector code, v1 rows, taxonomy or annotation-guideline).
 - Human gate asked, NOT answered. Untracked docs/adr, docs/plan, docs/stacks, docs/strategy.md need committing. Docker untested, no test_command, ac-tests-be.md stale.
