@@ -1,6 +1,13 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
-## Update 2026-12-01, after resume (supersedes the sections below where they differ)
+## Latest 2026-12-01: review r11 APPROVED (supersedes everything below where they differ)
+- feature/veri-phase1 has be head 5d7d8eb merged; veri-verify rerun on feature: 632 passed, PASS.
+- User decided V-3, V-5, V-6, B-23, B-24, D-36, D-15..D-30 (decisions.md).
+- Waiting on the user: V-7 (second-pass THAI_ID drops an overlapping PHONE/EMAIL whole; reproduced). The muffy Human gate is asked but NOT answered; do not answer it for the user.
+- Still not done: holdout_v2 (blind; generator brief must not copy the detector's format lists from annotation-guideline.md; ask who writes it), user label verification, Docker test, test_command.
+- muffy review round numbers were off by one; r7 files renamed to r11 by hand.
+
+## Update 2026-12-01, after resume (older)
 - User approved: holdout_v1 is a DEV set; build a fresh blind holdout_v2 for DoD; user verifies v2 labels.
 - backend-dev r7 done (be/veri-phase1 head 7df39a5): reports 532 tests, verify exit 0, v1 dev F1 PHONE 0.996, BANK 0.999 (tuned on v1, not evidence).
 - Review r7: B-17,18,19,21,22 closed; B-20 (contract drift, Architect) open. muffy saved it as review-6.md / handoff r6 (round numbering is off by one), so `next.mjs step` asks for a duplicate r7 review: do NOT re-pipe it (counter is 3/3, another reject on B-20 may escalate).
