@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step 6 · round 5
+Updated: step 4 · round 7
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -22,21 +22,12 @@ D-5 per-detection action, D-6 default profile strict_pdpa, D-8 + hn_* tags, D-10
 6:code-reviewer 2/3
 
 ## Open blockers
-- B-17 · - · BE · rounds open 1
-- B-18 · - · BE · rounds open 1
-- B-19 · - · BE · rounds open 1
-- B-20 · - · Architect · rounds open 1
-- B-21 · - · Docs · rounds open 1
-- B-22 · - · BE · rounds open 1
-- V-3 · - · PM · rounds open 1
-- V-4 · - · PM · rounds open 1
+None.
 
 ## History
-- earlier rounds, one line each in rounds/: earlier rounds, one line each in rounds/ and human gate
-- step 4 r5: holdout tooling done, commit e84d0e2; 338 tests pass, veri-verify exit 0; no holdout data written [4-r5]
-- step 4 r6: Fixes committed 723d896; 410 tests pass, veri-verify exit 0. One holdout run: PHONE F1 0.918 and BANK F1 0.874 still und [4-r6]
+- earlier rounds, one line each in rounds/: earlier rounds, one line each in rounds/ and step 4 r6
 - step 6 r5: Reject: public-key and email exclusions leak PII/secrets, 66-phone misclassified, contract/docs/holdout drift; tests not [6-r5]
+- step 4 r7: 532 tests, verify exit 0. v1 DEV, no DoD: PHONE F1 .918->.996, BANK .874->.999. Label suspects h-0134/0806/0653/0606/021 [4-r7]
 
-[4-r5]: rounds/4-r5.md
-[4-r6]: rounds/4-r6.md
 [6-r5]: rounds/6-r5.md
+[4-r7]: rounds/4-r7.md
