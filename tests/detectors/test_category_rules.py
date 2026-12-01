@@ -143,7 +143,7 @@ def test_thirteen_digit_non_id_failing_luhn_is_not_flagged_by_any_detector():
         "๘๘๕๐๐๐๐๐๐๐๐๐๐",
     ],
 )
-def test_thirteen_digit_non_id_passing_luhn_is_a_card_whatever_the_first_digit(value):
+def test_thirteen_digit_non_id_passing_luhn_is_a_card_for_a_nonzero_first_digit(value):
     assert [(d.type.value, d.start) for d in scan(f"เลข {value}")] == [("CREDIT_CARD", 4)]
 
 

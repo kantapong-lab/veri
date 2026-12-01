@@ -3,7 +3,8 @@
 Works on maximal digit runs. A candidate is a chain of runs joined by exactly one
 space or dash; every run except the last has at least 3 digits (keeps the search
 linear: at most 6 runs per candidate, and stops two adjacent numbers from
-fusing into one match). Longest Luhn-valid candidate wins.
+fusing into one match). Longest Luhn-valid candidate wins. A candidate whose
+first digit is 0 is never a card, whatever its length.
 """
 from __future__ import annotations
 
@@ -27,6 +28,9 @@ class CreditCardDetector:
         out: list[Detection] = []
         i = 0
         while i < len(runs):
+            if norm[runs[i][0]] == "0":
+                i += 1
+                continue
             ends: list[tuple[int, int]] = []
             total = 0
             j = i
