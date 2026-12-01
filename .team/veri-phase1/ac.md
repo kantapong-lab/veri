@@ -9,6 +9,7 @@
 - US-6 As an operator, I want one Docker image and one command to verify everything.
 
 ## AC (Given/When/Then; one line each)
+Overlap (V-9): AC-4 to AC-9 describe one detector's match; matches that overlap (not merely touch) are reported and masked as one union span, typed by the first of SECRET, CREDIT_CARD, THAI_ID, EMAIL, BANK_ACCOUNT, PHONE present.
 - AC-1 Given docs/taxonomy.md, when read, then each type lists id, severity, PDPA relevance, example, validator and per-profile action. [AC-1] P0
 - AC-2 Given data/regression_unit.jsonl (CI regression set, not quality evidence), when loaded, then it has 500 lines, each valid {id,text,lang,labels[{type,start,end}],source,verified} with optional tags, verified=false initially, and offsets match text; holdout files also carry domain, length_bucket, difficulty, verified_by, split and optional kind. [AC-2] P0
 - AC-3 Given the regression set, when counted, then it includes messy forms (spaces, Thai digits, typos, mixed Thai-English) and hard negatives (e.g. 13-digit numbers that are neither IDs nor cards, failing-Luhn numbers, bank-like digits without keyword), and no real PII. [AC-3] P0

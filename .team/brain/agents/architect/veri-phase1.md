@@ -38,3 +38,11 @@
 - New limitations: unusually grouped ID next to another number missed; second-pass THAI_ID replaces PHONE or BANK_ACCOUNT (D-40), leaving `+` of `+66` or a parenthesised prefix unmasked; checksum-passing unrelated chains over-mask
 - ReDoS rule reworded: the ID chain pattern is unbounded but over disjoint classes
 - D-34 dropped (its conflict is closed); no open blocker; diagrams: none needed (no component or datastore change)
+
+## 2026-12-01 round 4 (V-9 overlap union)
+- Aligned with `be/veri-phase1` 31bf0ab (static read, no tests run): contract.md, detectors, limitations, guard-input, ac-map, ac.md overlap note
+- Code matches V-9: touching spans stay separate, same-type overlaps union (D-47), type from existing PRIORITY so SECRET and CREDIT_CARD stay BLOCK, public-key email drop runs first; no conflict
+- D-40 leftover limitation removed; V-7(b) moved to the accepted table beside D-36; B-23 row reworded for the union
+- Only `registry.py` and `thai_id.py` (refactor) changed under `src/` since 5d7d8eb
+- D-48 ac.md gets a V-9 note, no new AC id; D-49 no new ADR (ADR 0002 priority and no-nesting still hold)
+- diagrams: none needed (no component or datastore change)

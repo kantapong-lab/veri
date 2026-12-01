@@ -1,12 +1,12 @@
 # Detector interface and rules (package `veri.detectors`)
 
-Matches `be/veri-phase1` at 5d7d8eb. Residual risks: [limitations](limitations.md).
+Matches `be/veri-phase1` at 31bf0ab. Residual risks: [limitations](limitations.md).
 
 ## Interface
 - `DetectionType`: string enum `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`
 - `Detection`: frozen dataclass `(type, start, end, confidence)`. `start`/`end` are Python `str` indices (Unicode code points) into the ORIGINAL text, end exclusive. No field holds the matched value
 - `Detector`: protocol with `type: DetectionType` and `scan(text: str) -> list[Detection]`. Pure, stateless, thread-safe, patterns compiled at import
-- `scan(text: str) -> list[Detection]` in `registry.py`: runs every detector, applies the public key rule, resolves overlaps, returns sorted by `start`
+- `scan(text: str) -> list[Detection]` in `registry.py`: runs every detector, applies the public key rule, unions overlapping detections, returns sorted by `start`
 
 ## Normalization and shared rules
 - `normalize.py`: Thai digits to Arabic by a 1:1 `str.translate` table, so length and offsets never change. `THAI_ID`, `PHONE`, `CREDIT_CARD` and `BANK_ACCOUNT` match on the normalized copy; `EMAIL` and `SECRET` match the original. No other rewriting
@@ -70,11 +70,14 @@ The span is the number only. The detector calls the phone detector internally.
 ## Public keys (V-5, `public_key.py`)
 A `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE` or `BANK_ACCOUNT`. Only `EMAIL` is dropped, and only inside a structurally valid SSH key line: `ssh-rsa`, `ssh-ed25519`, `ssh-dss`, `ecdsa-sha2-nistpNNN` or `sk-ssh-ed25519@openssh.com`, a space, a strict-base64 wire blob whose length-prefixed fields consume it exactly and whose first field names the algorithm, then an optional one-token comment (up to 100 characters). PEM public key blocks get no exclusion.
 
-## Overlap resolution (`registry.py`)
-1. Public key rule first (drops emails only)
-2. Priority, highest first: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`
-3. Walk by priority; keep a detection unless it shares any code point with a kept one; within a type the longer, then the earlier, wins. So a second-pass `THAI_ID` replaces any `EMAIL`, `BANK_ACCOUNT` or `PHONE` it overlaps (D-40)
-4. Result sorted by `start`, no overlaps, so masking never nests
+## Overlap resolution (`registry.py`, `merge_overlaps`, V-9)
+Per-type rules above describe each detector's own match; a reported span can be a union of several.
+1. Public key rule first: an email it drops takes no part in any union
+2. A cluster is every detection that shares a code point, directly or through a chain of overlaps, of any types, including two of the same type. Spans that only touch stay separate
+3. Each cluster becomes one detection from its earliest start to its latest end, so no matched part stays visible
+4. Its type is the highest in the cluster by priority: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`. So a cluster with a `SECRET` or `CREDIT_CARD` stays `BLOCK`
+5. Its confidence is the highest among the members of that type (D-47)
+6. Result sorted by `start`, no overlaps, so masking never nests
 
 ## Deliberately not detected
 Names, addresses, plates, organizations (NER), passport, PromptPay as a type, JWT and Bearer heuristics, generic `api_key=` assignments, zero-width or homoglyph obfuscation.

@@ -15,7 +15,7 @@ Paths are under `src/veri/` unless noted. Part files: [detectors](detectors.md),
 | AC-9 | [detectors](detectors.md) SECRET, Public keys | `detectors/secrets.py`, `public_key.py`, `registry.py` |
 | AC-10 | [detectors](detectors.md) ReDoS rule | `tests/detectors/` adversarial inputs, each under 100 ms |
 | AC-11 | [guard-input](endpoints/guard-input.md) response | `api/routes.py`, `api/schemas.py`, `guard/service.py` |
-| AC-12 | [guard-input](endpoints/guard-input.md) profile tables, placeholders, restore rule | `guard/profiles.py`, `guard/masking.py` |
+| AC-12 | [guard-input](endpoints/guard-input.md) profile tables, placeholders, restore rule; [detectors](detectors.md) Overlap | `guard/profiles.py`, `guard/masking.py`, `detectors/registry.py` |
 | AC-13 | [guard-input](endpoints/guard-input.md) monitor row, per-detection `action` | `guard/service.py` |
 | AC-14 | [guard-input](endpoints/guard-input.md) `ALLOW` row | `guard/service.py` |
 | AC-15 | [guard-input](endpoints/guard-input.md) errors table (422, 413) | `api/app.py` handlers and size middleware, `api/routes.py` text limit |

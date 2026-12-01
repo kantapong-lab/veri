@@ -36,7 +36,7 @@ Unknown extra fields are 422 (`extra=forbid`).
 | `strict_pdpa`, `MASK` | every detection replaced by its placeholder (all types masked, none is BLOCK) | `{placeholder: original}` for each |
 | `strict_pdpa`, `BLOCK` | `""` (blocked content is never forwarded, D-4) | `{}` |
 
-Profile tables (types from ADR 0001): `strict_pdpa` maps `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT` to `MASK` and `CREDIT_CARD`, `SECRET` to `BLOCK`; `monitor` maps every type to `LOG_ONLY`. Under `strict_pdpa`, a `BLOCK` response still lists every detection, each with its own action.
+Profile tables (types from ADR 0001): `strict_pdpa` maps `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT` to `MASK` and `CREDIT_CARD`, `SECRET` to `BLOCK`; `monitor` maps every type to `LOG_ONLY`. Under `strict_pdpa`, a `BLOCK` response still lists every detection, each with its own action. Detections are those left after the [overlap union](../detectors.md): matches merged into one span are not listed separately.
 
 Placeholders: `[TYPE_n]` with the `DetectionType` name, for example `[THAI_ID_1]`, `[PHONE_2]`; `n` counts per type from 1 in order of appearance; each span gets its own placeholder (no deduplication, so restore is exact). If the input already contains a generated placeholder string, that index is skipped. Restore: replace each placeholder in `sanitized_text` with `mask_map[placeholder]` and the result equals the input.
 

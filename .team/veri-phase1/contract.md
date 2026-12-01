@@ -1,12 +1,12 @@
 # Contract: veri-phase1
 
-Backend-only Python service: Thai PII and secret regex guardrail (Layer 1), taxonomy, datasets, one-command verify. No UI, no FE. Governing inputs: ac.md, decisions.md, ADR 0001 (product), ADR 0002 (technical). Aligned with `be/veri-phase1` at 5d7d8eb (r3).
+Backend-only Python service: Thai PII and secret regex guardrail (Layer 1), taxonomy, datasets, one-command verify. No UI, no FE. Governing inputs: ac.md, decisions.md, ADR 0001 (product), ADR 0002 (technical). Aligned with `be/veri-phase1` at 31bf0ab (r4).
 
 ## Stack
 Platform: web (HTTP API only). Runtime: Python 3.11, CPU only. FastAPI, uvicorn, uv, pytest; stdlib `re` for detection; no database, no third-party service (build everything). Modules, commands, config, container: [stack]
 
 ## Detector interface and rules
-Six types (`THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`), Thai-digit normalization, per-type rules and exclusions, public key rule, one overlap rule: [detectors]
+Six types (`THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`), Thai-digit normalization, per-type rules and exclusions, public key rule, one overlap rule (union per cluster, V-9): [detectors]
 
 ## Endpoints
 - `POST /v1/guard/input`: request `{text, profile?}`, response `{request_id, action, latency_ms, detections[{type,confidence,span,action}], sanitized_text, mask_map}`, errors 422 and 413: [guard-input]
