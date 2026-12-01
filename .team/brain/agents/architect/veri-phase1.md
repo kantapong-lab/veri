@@ -18,3 +18,15 @@
 - Unchanged and consistent with the note: sync `def` handler, own 413 check, custom exception handlers, Pydantic v2, health path
 - D-5, D-6, D-8, D-10 stay proposals for the user; ADR 0002 unchanged
 - D-5, D-6, D-8, D-10 user-confirmed; marked in contract parts and ADR 0002 (O-2 closed)
+
+## 2026-12-01 round 3 (close B-20)
+- Aligned contract parts and ac.md (AC-2, AC-3, AC-5..AC-9, AC-18, AC-19, AC-22) with `be/veri-phase1` c647654 (read statically, no tests run) and decisions.md (V-3, V-5, V-6, D-15..D-30, B-23)
+- New part `contract/limitations.md`; endpoint pages checked against the API code, no drift, unchanged
+- Stack unchanged (Python 3.11, FastAPI, stdlib `re`); build everything
+- D-8 widened (V-2 family tags, holdout tags, holdout fields); D-10 narrowed by D-28 (DoD only on blind holdout_v2)
+- D-33 limitations in own part; D-34 contract states the decided rule where code differs; D-35 single-stage Docker image recorded, verify stage dropped
+- diagrams: none needed (single process, no datastore beyond a log file, no third party)
+- Open B-24 (owner PM): `secrets.py` skips any password containing your/example/dummy/changeme/placeholder or 6+ repeats; decision lists exact words
+- PM follow-up, limitation not blocker: checksum-valid ID outside 1-4-5-2-1 grouping is not detected (grouping in contract since r1, V-1 is about card precedence); AC-4 unchanged
+- BE follow-ups, not blockers: README.md missing; `veri-eval` does not check `verified_by`; `verify.py:40` note predates D-28; docs/taxonomy.md cites ADR 0002 for detector rules it does not hold
+- ADR 0001 "DoD only after review" is narrowed by D-28, not contradicted; no new ADR

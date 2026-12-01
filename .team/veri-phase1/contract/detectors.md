@@ -1,33 +1,75 @@
 # Detector interface and rules (package `veri.detectors`)
 
+Matches `be/veri-phase1` at c647654, except the open item marked B-24. Residual risks: [limitations](limitations.md).
+
 ## Interface
 - `DetectionType`: string enum `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`
 - `Detection`: frozen dataclass `(type, start, end, confidence)`. `start`/`end` are Python `str` indices (Unicode code points) into the ORIGINAL text, end exclusive. No field holds the matched value
 - `Detector`: protocol with `type: DetectionType` and `scan(text: str) -> list[Detection]`. Pure, stateless, thread-safe, patterns compiled at import
-- `scan(text: str) -> list[Detection]` in `registry.py`: runs every detector, resolves overlaps, returns sorted by `start`
+- `scan(text: str) -> list[Detection]` in `registry.py`: runs every detector, applies the public key rule, resolves overlaps, returns sorted by `start`
 
-## Normalization (`normalize.py`)
-- Thai digits to Arabic by a 1:1 `str.translate` table. The result has the SAME length as the input, so offsets never shift. Detectors match on the normalized copy and report offsets that are valid in the original
-- No other rewriting (no stripping of separators, no zero-width removal: obfuscation is out of scope, D-2)
-- Digit boundary rule: a digit-based match must not touch another digit (Arabic or Thai) on either side. Use lookarounds on `0-9` and the Thai digit range, never `\b`
-- ReDoS rule (AC-10): bounded quantifiers only, no nested quantifiers, no alternation of overlapping branches under `*`/`+`. Every detector is tested on 2,000+ character digit runs, separator runs and near-miss inputs and must finish in under 100 ms
+## Normalization and shared rules
+- `normalize.py`: Thai digits to Arabic by a 1:1 `str.translate` table, so length and offsets never change. `THAI_ID`, `PHONE`, `CREDIT_CARD` and `BANK_ACCOUNT` match on the normalized copy; `EMAIL` and `SECRET` match the original. No other rewriting
+- Digit boundary: a digit-based match never touches another digit (Arabic or Thai) on either side
+- ReDoS (AC-10): bounded quantifiers, no nested quantifiers; each detector finishes in under 100 ms on 2,000+ character adversarial input
 
 ## Per-type rules
-| Type | Match | Validator | Confidence |
-|---|---|---|---|
-| `THAI_ID` | 13 digits, optional single `-` or space between groups 1-4-5-2-1; Arabic or Thai digits | mod-11 checksum on the 13 digits | 0.99 |
-| `PHONE` | mobile `0` + `6`,`8` or `9` + 8 digits; landline `02` + 7 digits, or `0` + `3`-`7` + 7 digits (9 digits total); `+66` or `66` replaces the leading `0`; separators space, `-`, `.` | digit-count and prefix only | 0.90 |
-| `EMAIL` | `local@domain.tld`: ASCII local part, at least one dot in the domain, TLD of 2 or more letters; bounded lengths | a bare `@`, `@handle` or `a@b` is not an email | 0.95 |
-| `CREDIT_CARD` | 13 to 19 digits, optional single space or `-` between groups of 4 (any grouping) | Luhn | 0.97 |
-| `BANK_ACCOUNT` | 10 to 12 digits, optional single `-` or space between groups | a context keyword within 40 characters before or 20 after the number on the same line; keywords `บัญชี`, `เลขที่บัญชี`, `ธนาคาร`, `account`, `acct`, `a/c`, case-insensitive; a typo of the keyword is not a keyword | 0.80 |
-| `SECRET` | AWS access key id `AKIA`/`ASIA` + 16 uppercase alphanumerics; OpenAI `sk-` and `sk-proj-` keys; Stripe `sk_live_`/`sk_test_`/`rk_live_` keys; GitHub `ghp_`/`gho_`/`ghu_`/`ghs_`/`ghr_`/`github_pat_` tokens; a private key block from `-----BEGIN ... PRIVATE KEY-----` through its `END` line (span covers the whole block; an unterminated block covers to end of text); connection strings `scheme://user:password@host...` for postgres, postgresql, mysql, mongodb, redis, amqp | prefix and length only | 1.0 (known prefix), 0.9 (connection string) |
+| Type | Match and validator | Confidence |
+|---|---|---|
+| `THAI_ID` | 13 digits, groups 1-4-5-2-1 with an optional single `-` or space at each group boundary; mod-11 checksum. Other groupings are not matched | 0.99 |
+| `PHONE` | see below; prefix and digit count only | 0.90 |
+| `EMAIL` | ASCII local part (1-64), dotted domain, alphabetic TLD (2-24); exclusions below | 0.95 |
+| `CREDIT_CARD` | see below; Luhn | 0.97 |
+| `BANK_ACCOUNT` | see below; account context | 0.80 |
+| `SECRET` | see below; known prefix, PEM header or connection string | 1.0 (key, PEM), 0.9 (connection string) |
 
-The BANK_ACCOUNT span is the number only, not the keyword. Exact token lengths for key formats are the BE's to confirm against the stack note and vendor docs; fixtures must be fake keys.
+## PHONE
+Separators are space, `.` or `-`, optional unless marked "required".
+- Local mobile: `0[689]x` + 3 + 4 digits; or `0[689]` + 4 + 4 with the first separator required
+- Local landline: `02` (also `0 2`, `0-2`, `0.2`) + 3 + 4; `0[3-7]x` + 3 + 3; `0X-XXX-XXXX` with X = 3-7 and both separators required
+- The leading prefix group may be in parentheses, for example `(02)`, `(081)`
+- International: `+66`, `(+66)` or `66` replaces the leading `0`, optionally followed by `0` or `(0)`. After it: the national forms above without the leading `0` and without parentheses, or a mobile (starts 6, 8, 9; 9 digits) in uneven groups where every group after a separator has at least 3 digits
+- An extension (`ต่อ`, `ext`, `#`) is not part of the span
 
-## Overlap resolution (one rule, in `registry.py`)
-1. Priority, highest first: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`
-2. Walk detections by priority; keep one unless it overlaps (shares any code point with) an already kept one; ties inside a type keep the longer, then the earlier
-3. Result sorted by `start`. No two kept detections overlap, so masking never nests
+## EMAIL
+Not an email:
+- git SSH remote: the match is followed by `:` and a path that starts with `~` or `/`, contains `/` after a run of `A-Za-z0-9_.-`, or ends in `.git`
+- URL userinfo: in the same whitespace-free token (200 characters back at most) a `://` precedes the match with none of `/ ? # " ' , < > \ |` between them
+- any address inside a structurally valid SSH public key line (see below)
 
-## What is deliberately not detected
-Names, addresses, plates, organizations (NER), passport, PromptPay, JWT and Bearer heuristics, generic `api_key=` assignments, zero-width or homoglyph obfuscation.
+## CREDIT_CARD
+- 13-19 digits as digit runs joined by exactly one space or `-` (may be mixed); every run except the last has at least 3 digits
+- Left to right: from each run, the longest chain that passes Luhn wins; scanning resumes after it
+- A candidate whose first digit is `0` (Arabic or Thai) is never a card, at any length (V-6). A later run may still start a candidate (D-31; accepted B-23)
+- 13 digits that pass the Thai ID checksum are never a card. 13 digits that fail it follow the same conditions as 14-19 digits; there is no leading-4 rule (V-1, V-3)
+
+## BANK_ACCOUNT
+The span is the number only. The detector calls the phone detector internally.
+- Common candidates: 10-12 contiguous digits, or groups 3-1-5-1, 3-3-4, 4-4-4, 3-6-1, 4-6, 3-7, 1-4-5-1, 2-4-4 with one separator kind (`-` or space) throughout
+- Unusual candidates: 2-4 groups of 3-9 digits, one separator kind, 10-12 digits in total; also a 4-4-4 match inside a longer chain of 4-digit blocks
+- Window: 60 characters before and 40 after, across lines, cut at a blank line (`\n\n`)
+- Strong cues (case-insensitive): `บัญชี`, `บัญช`, `ธนาคาร`, `บ/ช`, `บช.`, standalone `บช`, `account`, `acount`, `accnt`, `acct`, `acnt`, `a/c`, `bank`. Misspellings count (D-17)
+- Weak cues: Thai bank names and short names (`กสิกร`, `ไทยพาณิชย์`, `กรุงเทพ`, `กรุงไทย`, `ทหารไทย`, `ออมสิน`, `กรุงศรี`, `ธกส`/`ธ.ก.ส`), `โอน`, `ชำระ`, `ยอดเข้า`, `พร้อมเพย์`, `krungsri`, `kbank`, `transfer`, `deposit`, upper-case `BAY`, and as words `scb`, `ktb`, `bbl`, `ttb`, `gsb`, `baac`, `uob`, `cimb`, `tisco`, `lh`, `wire`
+- Negative cues: parcel, order, ticket, receipt, invoice, tax invoice, barcode, serial, SKU, shipment, carrier, reference or transaction number, case, `PO`, patient or `HN`, and phone words, in Thai and English (exact list: `bank_cues.py`)
+- Common candidate that is not phone-shaped: needs a strong or weak cue in the window, and the nearest cue must be no farther than the nearest negative cue. A negative cue AFTER the number is ignored when a strong or weak cue leads into the number (same line, within 30 characters, no digit between)
+- A strong cue must lead into the number (same line, within 30 characters, no digit, negative cue or contact word such as `ติดต่อ`, `contact`, `call` between) for: unusual candidates, and phone-shaped candidates (inside a `PHONE` match; otherwise it stays `PHONE`)
+- Never an account: a number right after `+`, or stuck to two capital letters that do not end an account cue
+
+## SECRET
+- Keys, not preceded by `A-Za-z0-9_-`: `AKIA`/`ASIA` + 16 upper-case alphanumerics; `sk-` and `sk-proj-` + 20-200; `sk_live_`, `sk_test_`, `rk_live_` + 16-99; `ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` + 36-255; `github_pat_` + 22-255
+- Placeholder keys are not secrets. Checked on the body after the prefix, case-insensitive: contains `example`, `dummy`, `changeme`, `placeholder`, `your`, `sample`, `fake`, `redacted`, `test` or `xxxx`; or one character 6+ times in a row; or 16+ characters with at most 4 distinct
+- Private key: `-----BEGIN ... PRIVATE KEY-----` through the next `END ... PRIVATE KEY` line of any kind; unterminated runs to end of text
+- Connection strings: `postgres`, `postgresql`, `mysql`, `mongodb`, `mongodb+srv`, `redis`, `amqp` with `user:password@host` (user may be empty; password 1-128 of `A-Za-z0-9._~%!$&*+,;=-`). Trailing `.,;:!?)` is not in the span
+- Placeholder passwords are not secrets: `password`, `passwd`, `changeme`, `example`, `dummy` (D-19, case-insensitive). Weak real passwords such as `123456`, `secret`, `pass` are secrets. Open B-24: the code skips more than this list
+
+## Public keys (V-5, `public_key.py`)
+A `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE` or `BANK_ACCOUNT`. Only `EMAIL` is dropped, and only inside a structurally valid SSH key line: `ssh-rsa`, `ssh-ed25519`, `ssh-dss`, `ecdsa-sha2-nistpNNN` or `sk-ssh-ed25519@openssh.com`, a space, a strict-base64 wire blob whose length-prefixed fields consume it exactly and whose first field names the algorithm, then an optional one-token comment (up to 100 characters). PEM public key blocks get no exclusion.
+
+## Overlap resolution (`registry.py`)
+1. Public key rule first (drops emails only)
+2. Priority, highest first: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`
+3. Walk by priority; keep a detection unless it shares any code point with a kept one; within a type the longer, then the earlier, wins
+4. Result sorted by `start`, no overlaps, so masking never nests
+
+## Deliberately not detected
+Names, addresses, plates, organizations (NER), passport, PromptPay as a type, JWT and Bearer heuristics, generic `api_key=` assignments, zero-width or homoglyph obfuscation.

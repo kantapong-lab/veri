@@ -10,14 +10,14 @@
 
 ## AC (Given/When/Then; one line each)
 - AC-1 Given docs/taxonomy.md, when read, then each type lists id, severity, PDPA relevance, example, validator and per-profile action. [AC-1] P0
-- AC-2 Given data/benchmark.jsonl, when loaded, then it has 500 lines, each valid {id,text,lang,labels[{type,start,end}],source,verified}, verified=false initially, and offsets match text. [AC-2] P0
-- AC-3 Given the benchmark, when counted, then it includes messy forms (spaces, Thai digits, typos, mixed Thai-English) and hard negatives (e.g. 13-digit non-IDs, failing-Luhn numbers, bank-like digits without keyword), and no real PII. [AC-3] P0
+- AC-2 Given data/regression_unit.jsonl (CI regression set, not quality evidence), when loaded, then it has 500 lines, each valid {id,text,lang,labels[{type,start,end}],source,verified} with optional tags, verified=false initially, and offsets match text; holdout files also carry domain, length_bucket, difficulty, verified_by, split and optional kind. [AC-2] P0
+- AC-3 Given the regression set, when counted, then it includes messy forms (spaces, Thai digits, typos, mixed Thai-English) and hard negatives (e.g. 13-digit numbers that are neither IDs nor cards, failing-Luhn numbers, bank-like digits without keyword), and no real PII. [AC-3] P0
 - AC-4 Given a 13-digit string with valid mod-11 checksum, in Arabic or Thai digits, with spaces or dashes, when scanned, then THAI_ID is detected with exact span; invalid-checksum is not. [AC-4] P0
-- AC-5 Given Thai mobile (0[689]x, +66, 66, separators) and landline (02, 0[3-7]x) numbers, when scanned, then PHONE is detected; digits embedded in longer numbers are not. [AC-5] P0
-- AC-6 Given valid emails, when scanned, then EMAIL is detected; plain text with @ but no valid address is not. [AC-6] P0
-- AC-7 Given 13-19 digit card numbers with separators, when scanned, then CREDIT_CARD is detected only if Luhn passes. [AC-7] P0
-- AC-8 Given a bank account number, when a context keyword (e.g. บัญชี, account, acct, ธนาคาร) is nearby, then BANK_ACCOUNT is detected; without keyword it is not. [AC-8] P0
-- AC-9 Given AWS, OpenAI, Stripe, GitHub keys, private key blocks and connection strings, when scanned, then SECRET is detected. [AC-9] P0
+- AC-5 Given Thai mobile (prefix 06, 08 or 09, also after +66 or 66, with separators or parentheses, uneven groups after the country code) and landline (02, or 03 to 07 including the 0X-XXX-XXXX form) numbers, when scanned, then PHONE is detected without any extension; digits embedded in longer numbers are not. [AC-5] P0
+- AC-6 Given valid emails, when scanned, then EMAIL is detected; plain text with @ but no valid address, git SSH remotes (user@host:path), URL userinfo and an address inside a valid SSH public key line are not. [AC-6] P0
+- AC-7 Given 13-19 digit numbers, contiguous or with single space or dash separators (every group but the last at least 3 digits), when scanned, then CREDIT_CARD is detected only if Luhn passes, the number does not start with 0, and it is not a 13-digit number that passes the Thai ID checksum. [AC-7] P0
+- AC-8 Given a 10-12 digit number, when an account cue (account words and misspellings, bank names, transfer words, PromptPay) is within 60 characters before or 40 after and no closer non-account cue wins, then BANK_ACCOUNT is detected; phone-shaped or unusually grouped numbers also need an account or bank word leading into them; without a cue it is not detected. [AC-8] P0
+- AC-9 Given AWS, OpenAI, Stripe, GitHub keys, private key blocks and connection strings, when scanned, then SECRET is detected; placeholder keys (marker words, long repeats) and the passwords password, passwd, changeme, example and dummy are not; a public key block or SSH key suppresses no type except EMAIL. [AC-9] P0
 - AC-10 Given adversarial inputs (long digit runs, repeated separators, 2,000+ chars), when scanned, then each detector finishes in < 100 ms (no catastrophic backtracking). [AC-10] P0
 - AC-11 Given valid POST /v1/guard/input {text, profile}, when called, then 200 with {request_id, action, latency_ms, detections[{type,confidence,span}], sanitized_text, mask_map}. [AC-11] P0
 - AC-12 Given profile strict_pdpa, when text has ID, phone, email or bank account, then action=MASK and placeholders like [THAI_ID_1] replace spans, and mask_map restores the original; card or secret gives BLOCK. [AC-12] P0
@@ -26,11 +26,11 @@
 - AC-15 Given a missing text, wrong type or unknown profile, when called, then 422; given text over the size limit, then rejection (413 or 422). [AC-15] P1
 - AC-16 Given GET /healthz, when called, then 200. [AC-16] P0
 - AC-17 Given Privacy Mode default, when requests are handled, then one JSON line per request is appended (request_id, action, types, counts, latency) with no raw text or matched values. [AC-17] P0
-- AC-18 Given the reviewed benchmark, when the eval script runs, then F1 >= 92% per regex-covered type and prints per-type P/R/F1; below threshold exits non-zero. [AC-18] P0
-- AC-19 Given hard negatives, when run, then false-positive rate < 3%. [AC-19] P0
+- AC-18 Given a fresh blind holdout_v2 with user-verified labels (holdout_v1 is a DEV set), when veri-eval runs with --require-verified, then F1 >= 92% per regex-covered type and it prints per-type P/R/F1; below threshold exits non-zero. [AC-18] P0
+- AC-19 Given the hard negatives of that holdout_v2, when run, then false-positive rate < 3%. [AC-19] P0
 - AC-20 Given prompts up to ~2,000 chars on CPU in Docker, when benchmarked, then p95 < 25 ms. [AC-20] P0
 - AC-21 Given a fresh machine, when the Docker image builds and runs, then /v1/guard/input works in < 15 min; image is CPU-only, non-root, pinned deps, with healthcheck. [AC-21] P1
-- AC-22 Given the repo, when one command runs, then pytest and the benchmark script both execute and report. [AC-22] P0
+- AC-22 Given the repo, when one command runs, then pytest, the benchmark script on the regression set and the latency check execute and report; holdout_v1 results are informational and an invalid holdout file fails the run. [AC-22] P0
 
 ## Traceability
 | Requirement | AC |
