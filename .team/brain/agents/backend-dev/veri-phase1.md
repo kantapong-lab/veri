@@ -81,3 +81,14 @@
 - Files: `src/veri/detectors/registry.py`, `thai_id.py`, `tests/guard/test_id_overlap.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
 - Still stale, architect-owned: `contract/detectors.md` line 76 and `contract/limitations.md` line 27 (D-40 behaviour; V-8 widens the gap).
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 14, branch be/veri-phase1 (589c126, 31bf0ab)
+
+- Done: user decision V-9. Every cluster of overlapping detections, any types, becomes one detection over the union, typed by `PRIORITY`. `merge_id_overlaps` became `merge_overlaps`; `resolve` removed (nothing left for it to drop). Public-key rule still runs first. Touching spans stay separate.
+- Tests: 7 new guard tests failed on the old code before the change (the r13 shapes with fresh synthetic values, including `+66` and `02` variants, and a SECRET/CARD overlap that already blocked and failed on the reported span). After: `uv run veri-verify` exit 0, 670 tests. The same-type test in `test_registry.py` now expects the union; merge function tests moved to `tests/guard/test_overlap.py`.
+- Decisions: D-46 (supersedes D-42, D-44, D-45), D-47.
+- Dev numbers on holdout_v1, unverified, not DoD, F1 before -> after: THAI_ID 0.998 -> 0.998, PHONE 0.996 -> 0.996, EMAIL 0.993 -> 0.993, CREDIT_CARD 0.996 -> 0.996, BANK_ACCOUNT 0.999 -> 0.999, SECRET 0.994 -> 0.994, hard-negative FPR 0.013 -> 0.013 (4/300). Predictions identical row by row on holdout_v1 (1002) and regression_unit (500). Labels unchanged.
+- Random probe under `strict_pdpa` (synthetic fragments, not exhaustive; script kept in the session scratchpad only): 4 seeds x 100000 inputs, 4558 `MASK` inputs with overlapping raw detections, no raw detection code point left visible, no nesting, every `mask_map` round-tripped, every `SECRET`/`CREDIT_CARD` input blocked with empty output. The same probe on the old code, 20000 inputs, found 125 with a visible part.
+- Files: `src/veri/detectors/registry.py`, `tests/guard/test_overlap.py`, `tests/guard/test_id_overlap.py`, `tests/detectors/test_registry.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Stale, architect-owned: `contract/detectors.md` lines 73-77 (priority-drop rule) and `contract/limitations.md` line 27 (D-40 partial leak, now closed). `ac-tests-be.md` not refreshed (outside this round's write list).
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
