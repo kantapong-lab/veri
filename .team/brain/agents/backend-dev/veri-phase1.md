@@ -54,3 +54,13 @@
 - Files: `src/veri/detectors/thai_id.py`, `tests/detectors/test_thai_id.py`, `tests/detectors/test_redos.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
 - Now stale, architect-owned: `contract/detectors.md` line 19 and `contract/limitations.md` line 29.
 - Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
+
+## 2026-12-01, round 12, branch be/veri-phase1 (404041e, 4147a75)
+
+- Done: user decision V-7(a). A second-pass-only `THAI_ID` and every match overlapping it, directly or in a chain, become one detection over the union. 10 new tests red before the change (merge function tests failed on its absence); the two inputs from the changes file and a `+66` case were added in 4147a75 and checked to leak on the old source (`(081) `, `@example.com`, `+`). After the change `uv run veri-verify` exit 0, 655 tests.
+- Decisions: union type is `SECRET`, else `CREDIT_CARD`, else `THAI_ID` (D-42). "Second-pass" means not also found by the 1-4-5-2-1 regex (`regrouped_spans`, D-43). Merge runs after the public-key rule and before `resolve`, whose priorities are unchanged (D-44).
+- Dev numbers on holdout_v1, unverified, not DoD, before -> after: THAI_ID F1 0.998 -> 0.998, PHONE 0.996 -> 0.996, EMAIL 0.993 -> 0.993, hard-negative FPR 0.013 -> 0.013 (4/300). The whole `veri-eval` output is identical; no prediction changed on holdout_v1 (1002 rows) or regression_unit (500 rows).
+- Open, pre-existing and outside V-7: a 1-4-5-2-1 ID overlapping an email still leaves the rest visible (`1582000000006@example.com` masks the 13 digits only). Listed in taxonomy Known limitations; needs a user decision to change.
+- Files: `src/veri/detectors/registry.py`, `thai_id.py`, `tests/guard/test_id_overlap.py`, `tests/detectors/test_redos.py`, `docs/annotation-guideline.md`, `docs/taxonomy.md`.
+- Now stale, architect-owned: `contract/detectors.md` line 76 and `contract/limitations.md` line 27 (D-40 behaviour). `ac-tests-be.md` not refreshed (changes file).
+- Dependencies and migrations: none. Diagram: not requested. Cost: not measured.
