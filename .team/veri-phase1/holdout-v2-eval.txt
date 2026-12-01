@@ -1,0 +1,50 @@
+HEAD: 24bfbd7de40aa020ae063266be01b96e47e8b0b9
+date: 2026-12-01T19:30:20+07:00
+command: uv run veri-eval --dataset data/holdout_v2.jsonl --min-f1 0.92 --max-fpr 0.03 --require-verified
+
+type             TP   FP   FN  precision   recall      F1
+THAI_ID         164    4    0      0.976    1.000   0.988
+PHONE           218    3   20      0.986    0.916   0.950
+EMAIL           199    0    0      1.000    1.000   1.000
+CREDIT_CARD     125    4   10      0.969    0.926   0.947
+BANK_ACCOUNT    150    2   27      0.987    0.847   0.912
+SECRET          134    0   16      1.000    0.893   0.944
+MICRO           990   13   73      0.987    0.931   0.958
+hard-negative FPR: 0.033 (10/300 rows with a detection)
+verified: 1002/1002
+
+F1 per type by domain (- = no labels and no detections)
+domain            rows       THAI_ID         PHONE         EMAIL   CREDIT_CARD  BANK_ACCOUNT        SECRET
+dev_support        167         0.981         0.969         1.000         0.958         0.943         0.900
+finance_chat       167         0.971         0.930         1.000         0.957         0.935         0.926
+hr_email           167         0.982         0.975         1.000         0.950         0.846         0.923
+line_cs            167         1.000         0.904         1.000         0.923         0.844         0.950
+medical_legal      167         1.000         0.971         1.000         0.927         0.955         1.000
+rag_contract       167         1.000         0.953         1.000         0.960         0.931         0.979
+
+F1 per type by length_bucket (- = no labels and no detections)
+length_bucket     rows       THAI_ID         PHONE         EMAIL   CREDIT_CARD  BANK_ACCOUNT        SECRET
+long                60         1.000         0.993         1.000         1.000         0.989         0.949
+medium             183         0.987         0.938         1.000         0.979         0.900         0.911
+short              759         0.983         0.926         1.000         0.910         0.877         0.961
+
+hard-negative FPR per tag
+barcode13                        5/25     0.200
+git_ssh_url                      0/24     0.000
+handle_not_email                 0/21     0.000
+invalid_id_checksum_context      0/25     0.000
+invalid_luhn_16                  0/24     0.000
+order_id                         3/27     0.111
+placeholder_secret               0/23     0.000
+price_or_date                    0/25     0.000
+product_code_plate_like          0/21     0.000
+public_key                       0/22     0.000
+tracking_number                  1/25     0.040
+url_no_password                  0/25     0.000
+version_or_time                  1/25     0.040
+holdout composition: ok
+FAIL:
+  BANK_ACCOUNT: F1 0.912 < 0.92
+  hard-negative FPR 0.033 >= 0.03
+
+exit code: 1
