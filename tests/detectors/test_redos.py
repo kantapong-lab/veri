@@ -28,6 +28,11 @@ ADVERSARIAL = {
     "bank_keyword": "account " + "1 " * 2500,
     "phone_near": "+66 " + "8 " * 2500,
     "mixed_prefix": "0" + "6" * 5000,
+    "group_run": "123 " * 1500,
+    "long_group_run": "บัญชี " + "123456789-" * 600,
+    "uneven_mobile_run": "66 " + "8 123 " * 800,
+    "uneven_mobile_near": "+66 812 345 " * 500,
+    "scp_path_near": "a@example.com:" + "a" * 5000,
 }
 
 
