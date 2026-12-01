@@ -1,0 +1,11 @@
+Task: veri-phase1  Brain: .team/brain
+Worktree: E:/projects/veri/.worktrees/feature-veri-phase1 · Branch: feature/veri-phase1
+Don't touch: source files, tests
+Shared files you may not write (a guard blocks them; report in your hand-off instead): docs/strategy.md, docs/architecture/baseline.md, docs/architecture/overview.html, docs/architecture/README.md, docs/plan/<task>-gantt.html, docs/design/screen-map.html, docs/design-system/tokens.css
+Final message (silent execution): on success (`status: done`, no blockers, checks passed) output ONLY the one-line JSON hand-off block, no prose; results, paths and details go in the JSON (`summary` ≤ 1 line) and the files. Prose (≤ 8 lines, ≤ 1,200 characters) only on an error, `blocked`/`not-ready`, or a decision the Orchestrator or user must make, with blockers `B-n`. Then the one-line JSON hand-off block. Do not Read handoff.schema.json; copy this shape and run validate-handoff.mjs on the file. Add `"failure_kind":"environment"` only if the environment (docker, Node version, rate limit, credential) stopped you, not your work. Record each choice you made and why in `decisions` (D-n, stable across rounds): a later round is a fresh spawn that reads it from the file.
+Goal: Write the release notes and the docs the diff touched, with a Deploy hand-off.
+Done when: release-notes.md exists and the hand-off validates
+Read: E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/ac.md, E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/diff-14.patch, E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/qa-report.md, E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/contract.md
+Write: E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/release-notes.md, E:/projects/veri/.worktrees/feature-veri-phase1/docs/, E:/projects/veri/.worktrees/feature-veri-phase1/.team/veri-phase1/handoff/11-docs-writer-r1.json, .team/brain/agents/docs-writer/veri-phase1.md
+Human approved: 2026-12-01
+Hand-off shape: {"role":"docs-writer","task":"veri-phase1","step":"11","round":1,"status":"done","paths_written":["<path>"],"decisions":[{"id":"D-1","decision":"<choice made>","why":"<reason, and the alternative rejected>"}],"blockers":[],"quality_checks":{"passed":true,"failed":[]},"summary":"one line"}
