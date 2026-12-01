@@ -50,7 +50,7 @@ def test_ac18_prints_per_type_table_and_passes(tmp_path, capsys):
 
 def test_ac18_below_threshold_exits_1(tmp_path, capsys):
     rows = rows_for_all_types()
-    rows[1]["labels"][0]["end"] -= 1  # wrong span: a miss and a false positive
+    rows[1]["labels"][0]["end"] -= 1
     assert main(["--benchmark", write(tmp_path, rows)]) == 1
     assert "PHONE: F1" in capsys.readouterr().out
 
@@ -89,7 +89,7 @@ def test_ac19_hard_negative_fpr_counts_rows():
 
 def test_ac19_fpr_over_max_exits_1(tmp_path, capsys):
     rows = rows_for_all_types()
-    rows[-1]["text"] = "ref 1100100012342"  # a valid ID labelled as a hard negative
+    rows[-1]["text"] = "ref 1100100012342"
     assert main(["--benchmark", write(tmp_path, rows)]) == 1
     assert "FPR" in capsys.readouterr().out
 

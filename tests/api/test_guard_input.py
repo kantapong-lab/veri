@@ -58,7 +58,6 @@ def test_ac14_empty_text_allowed(client):
     assert post(client, {"text": ""}).json()["action"] == "ALLOW"
 
 
-# ---- AC-15
 def assert_error(r, status, code):
     assert r.status_code == status
     body = r.json()
@@ -123,7 +122,6 @@ def test_unexpected_failure_is_generic_500(make_client, monkeypatch):
     assert body["error"]["message"] == "Internal server error"
 
 
-# ---- AC-16
 def test_ac16_healthz(client):
     r = client.get("/healthz")
     assert r.status_code == 200 and r.json() == {"status": "ok"}
@@ -137,7 +135,6 @@ def test_healthz_503_when_audit_unwritable(make_client, tmp_path):
     assert r.status_code == 503 and r.json() == {"status": "unavailable"}
 
 
-# ---- AC-17
 def read_lines(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 

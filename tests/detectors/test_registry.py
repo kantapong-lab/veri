@@ -20,7 +20,7 @@ def test_secret_beats_email_inside_connection_string():
 
 
 def test_thai_id_beats_bank_account_prefix():
-    out = scan(f"บัญชี 1-1001-00012-34-2")
+    out = scan("บัญชี 1-1001-00012-34-2")
     assert [d.type for d in out] == [DetectionType.THAI_ID]
 
 

@@ -6,10 +6,10 @@ import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import NamedTuple
 
 from veri.detectors.types import DetectionType
 
-TAGS = {"messy_spaces", "messy_thai_digits", "messy_typo", "messy_mixed_script", "hard_negative"}
 LANGS = {"th", "en", "mixed"}
 REQUIRED = {"id", "text", "lang", "labels", "source", "verified"}
 ALLOWED = REQUIRED | {"tags"}
@@ -17,7 +17,6 @@ MAX_TEXT = 2000
 _ID = re.compile(r"^b-\d{4}$")
 _TYPES = {t.value for t in DetectionType}
 
-# Composition floors (contract/schemas.md)
 EXPECTED_ROWS = 500
 MIN_SPANS_PER_TYPE = 30
 MIN_HARD_NEGATIVES = 100
@@ -31,6 +30,14 @@ FAMILY_TAGS = (
     "hn_phone_embedded",
     "hn_key_near_miss",
 )
+TAGS = {
+    "messy_spaces",
+    "messy_thai_digits",
+    "messy_typo",
+    "messy_mixed_script",
+    "hard_negative",
+    *FAMILY_TAGS,
+}
 
 
 class BenchmarkError(ValueError):
@@ -78,7 +85,7 @@ def _parse(obj: object, line_no: int) -> Sample:
     if not isinstance(obj["verified"], bool):
         raise bad("verified must be a boolean")
     tags = obj.get("tags", [])
-    if not isinstance(tags, list) or any(t not in TAGS and not _family_ok(t) for t in tags):
+    if not isinstance(tags, list) or any(t not in TAGS for t in tags):
         raise bad("unknown tag")
     if not isinstance(obj["labels"], list):
         raise bad("labels must be an array")
@@ -107,10 +114,6 @@ def _parse(obj: object, line_no: int) -> Sample:
     return Sample(sid, text, obj["lang"], ordered, obj["source"], obj["verified"], list(tags))
 
 
-def _family_ok(tag: object) -> bool:
-    return tag in FAMILY_TAGS
-
-
 def load(path: str | Path) -> list[Sample]:
     p = Path(path)
     try:
@@ -134,28 +137,35 @@ def load(path: str | Path) -> list[Sample]:
     return samples
 
 
-def composition(samples: list[Sample]) -> dict[str, object]:
-    spans = Counter(lab.type for s in samples for lab in s.labels)
-    tags = Counter(t for s in samples for t in s.tags)
-    return {"rows": len(samples), "spans": spans, "tags": tags}
+class Composition(NamedTuple):
+    rows: int
+    spans: Counter[str]
+    tags: Counter[str]
+
+
+def composition(samples: list[Sample]) -> Composition:
+    return Composition(
+        len(samples),
+        Counter(lab.type for s in samples for lab in s.labels),
+        Counter(t for s in samples for t in s.tags),
+    )
 
 
 def check_floors(samples: list[Sample], expected_rows: int | None = EXPECTED_ROWS) -> list[str]:
     """Return a list of floor violations (empty when the composition is acceptable)."""
     comp = composition(samples)
     problems: list[str] = []
-    if expected_rows is not None and comp["rows"] != expected_rows:
-        problems.append(f"rows {comp['rows']} != {expected_rows}")
+    if expected_rows is not None and comp.rows != expected_rows:
+        problems.append(f"rows {comp.rows} != {expected_rows}")
     for t in sorted(_TYPES):
-        if comp["spans"][t] < MIN_SPANS_PER_TYPE:  # type: ignore[index]
-            problems.append(f"{t} spans {comp['spans'][t]} < {MIN_SPANS_PER_TYPE}")  # type: ignore[index]
-    tags = comp["tags"]
-    if tags["hard_negative"] < MIN_HARD_NEGATIVES:  # type: ignore[index]
-        problems.append(f"hard_negative rows {tags['hard_negative']} < {MIN_HARD_NEGATIVES}")  # type: ignore[index]
+        if comp.spans[t] < MIN_SPANS_PER_TYPE:
+            problems.append(f"{t} spans {comp.spans[t]} < {MIN_SPANS_PER_TYPE}")
+    if comp.tags["hard_negative"] < MIN_HARD_NEGATIVES:
+        problems.append(f"hard_negative rows {comp.tags['hard_negative']} < {MIN_HARD_NEGATIVES}")
     for fam in FAMILY_TAGS:
-        if tags[fam] < MIN_PER_FAMILY:  # type: ignore[index]
-            problems.append(f"{fam} rows {tags[fam]} < {MIN_PER_FAMILY}")  # type: ignore[index]
+        if comp.tags[fam] < MIN_PER_FAMILY:
+            problems.append(f"{fam} rows {comp.tags[fam]} < {MIN_PER_FAMILY}")
     for tag in sorted(t for t in TAGS if t.startswith("messy_")):
-        if tags[tag] < MIN_PER_MESSY_TAG:  # type: ignore[index]
-            problems.append(f"{tag} rows {tags[tag]} < {MIN_PER_MESSY_TAG}")  # type: ignore[index]
+        if comp.tags[tag] < MIN_PER_MESSY_TAG:
+            problems.append(f"{tag} rows {comp.tags[tag]} < {MIN_PER_MESSY_TAG}")
     return problems

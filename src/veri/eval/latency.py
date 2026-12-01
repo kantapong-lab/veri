@@ -12,7 +12,7 @@ import urllib.request
 
 FILLER_TH = "ข้อความทดสอบสำหรับการตรวจจับข้อมูลส่วนบุคคลในคำสั่งผู้ใช้ "
 FILLER_EN = "Please summarise the quarterly report and draft a short reply to the customer. "
-FAKE_ID = "1-0010-00012-34-2"  # synthetic, valid checksum
+FAKE_ID = "1-0010-00012-34-2"
 FAKE_PARTS = [
     f"เลขบัตรประชาชน {FAKE_ID}",
     "โทร 081-234-5678",
@@ -54,7 +54,7 @@ def _run_inprocess(payloads: list[str], runs: int) -> list[float]:
     with tempfile.TemporaryDirectory() as tmp:
         app = create_app(Config(audit_log_path=f"{tmp}/audit.jsonl"))
         with TestClient(app) as client:
-            for i in range(20):  # warm up
+            for i in range(20):
                 client.post("/v1/guard/input", json={"text": payloads[i % len(payloads)]})
             times = []
             for i in range(runs):
@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> int:
             if args.url
             else _run_inprocess(payloads, args.runs)
         )
-    except Exception as exc:  # noqa: BLE001 - report any transport failure
+    except Exception as exc:
         print(f"latency run failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2
     p50, p95, worst = percentile(times, 50), percentile(times, 95), max(times)
