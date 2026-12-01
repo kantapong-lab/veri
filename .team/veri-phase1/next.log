@@ -15,3 +15,7 @@
 2026-12-01T05:04:23.335Z	rounded:4:r1
 2026-12-01T05:04:23.340Z	consumed:4-backend-dev-r1.json
 2026-12-01T05:04:23.966Z	merged:r1
+2026-12-01T05:04:24.204Z	6:code-reviewer:r1	opus	high
+2026-12-01T05:14:12.866Z	6:code-reviewer:r1	sonnet	high
+2026-12-01T05:15:55.521Z	rounded:6:r1
+2026-12-01T05:15:55.529Z	consumed:6-code-reviewer-r1.json

@@ -4,3 +4,4 @@
 3	architect	sonnet	medium	2	pass	0	tok:n/a
 3	researcher	sonnet	medium	2	pass	0	tok:n/a
 4	backend-dev	sonnet	high	1	pass	0	tok:n/a
+6	code-reviewer	opus	high	1	fail	0	tok:n/a
