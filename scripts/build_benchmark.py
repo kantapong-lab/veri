@@ -1,4 +1,4 @@
-"""Seeded generator for data/benchmark.jsonl (500 synthetic rows, verified=false).
+"""Seeded generator for data/regression_unit.jsonl (500 synthetic rows, verified=false).
 
 All values are fake: IDs use province digits 00 with a valid checksum, cards use
 public test BIN prefixes, emails use example.com/.org/.test, keys are random.
@@ -6,7 +6,7 @@ The generator does NOT import the detectors: it carries its own Luhn and ID
 checksum helpers, used only to keep each hard-negative row a pure lookalike
 (a bad-checksum ID that also passes Luhn would be a different test).
 
-Usage: uv run python scripts/build_benchmark.py [--out data/benchmark.jsonl]
+Usage: uv run python scripts/build_benchmark.py [--out data/regression_unit.jsonl]
 """
 from __future__ import annotations
 
@@ -449,9 +449,9 @@ def hard_negatives(rng: random.Random) -> list[dict]:
         ("mixed", "ticket {v} ถูก assign แล้ว"),
     ]
     typo_templ = [
-        ("en", "Pls transfr to acount {v} thx"),
-        ("th", "เลขที่บัญช {v} ตรวจสอบไม่ได้"),
-        ("mixed", "โอนเข้า bank acnt {v} ดวยนะ"),
+        ("en", "Pls sned to acconut {v} thx"),
+        ("th", "เลขที่บัญซี {v} ตรวจสอบไม่ได้"),
+        ("mixed", "ส่งเข้า bnak {v} ดวยนะ"),
         ("th", "เลขที่ธนาคาน {v} พิมพ์ผิด"),
     ]
     for i in range(24):
@@ -584,7 +584,7 @@ def build() -> list[dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default=str(ROOT / "data" / "benchmark.jsonl"))
+    ap.add_argument("--out", default=str(ROOT / "data" / "regression_unit.jsonl"))
     args = ap.parse_args()
     rows = build()
     out = Path(args.out)

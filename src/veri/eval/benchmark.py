@@ -12,9 +12,18 @@ from veri.detectors.types import DetectionType
 
 LANGS = {"th", "en", "mixed"}
 REQUIRED = {"id", "text", "lang", "labels", "source", "verified"}
+HOLDOUT_FIELDS = {"domain", "length_bucket", "difficulty", "verified_by", "split"}
 ALLOWED = REQUIRED | {"tags"}
+KINDS = {"positive", "multi", "hard_negative", "clean"}
+ALLOWED_HOLDOUT = ALLOWED | HOLDOUT_FIELDS | {"kind"}
 MAX_TEXT = 2000
-_ID = re.compile(r"^b-\d{4}$")
+MAX_TEXT_HOLDOUT = 10000
+DOMAINS = {"finance_chat", "line_cs", "hr_email", "dev_support", "rag_contract", "medical_legal"}
+DIFFICULTIES = {"clean", "messy_real"}
+LENGTH_BUCKETS = {"short", "medium", "long"}
+SHORT_BELOW = 300
+LONG_FROM = 1500
+_ID = re.compile(r"^[bh]-\d{4}$")
 _TYPES = {t.value for t in DetectionType}
 
 EXPECTED_ROWS = 500
@@ -30,6 +39,33 @@ FAMILY_TAGS = (
     "hn_phone_embedded",
     "hn_key_near_miss",
 )
+HOLDOUT_HARD_NEGATIVE_TAGS = (
+    "tracking_number",
+    "order_id",
+    "barcode13",
+    "invalid_id_checksum_context",
+    "invalid_luhn_16",
+    "price_or_date",
+    "version_or_time",
+    "placeholder_secret",
+    "public_key",
+    "url_no_password",
+    "git_ssh_url",
+    "handle_not_email",
+    "product_code_plate_like",
+)
+HOLDOUT_POSITIVE_TAGS = (
+    "messy_spaces",
+    "thai_digits",
+    "glued",
+    "typo_keyword",
+    "bank_short_name",
+    "multi_entity",
+    "long_context",
+    "mixed_script",
+    "none",
+)
+HOLDOUT_TAGS = (*HOLDOUT_HARD_NEGATIVE_TAGS, *HOLDOUT_POSITIVE_TAGS)
 TAGS = {
     "messy_spaces",
     "messy_thai_digits",
@@ -37,6 +73,7 @@ TAGS = {
     "messy_mixed_script",
     "hard_negative",
     *FAMILY_TAGS,
+    *HOLDOUT_TAGS,
 }
 
 
@@ -60,6 +97,18 @@ class Sample:
     source: str
     verified: bool
     tags: list[str] = field(default_factory=list)
+    domain: str | None = None
+    length_bucket: str | None = None
+    difficulty: str | None = None
+    verified_by: str | None = None
+    split: str | None = None
+    kind: str | None = None
+
+
+def length_bucket(text: str) -> str:
+    if len(text) < SHORT_BELOW:
+        return "short"
+    return "medium" if len(text) < LONG_FROM else "long"
 
 
 def _parse(obj: object, line_no: int) -> Sample:
@@ -71,13 +120,29 @@ def _parse(obj: object, line_no: int) -> Sample:
     keys = set(obj)
     if not REQUIRED <= keys:
         raise bad(f"missing field(s): {sorted(REQUIRED - keys)}")
-    if keys - ALLOWED:
-        raise bad(f"extra field(s): {sorted(keys - ALLOWED)}")
+    holdout = bool(keys & (HOLDOUT_FIELDS | {"kind"}))
+    if holdout and not HOLDOUT_FIELDS <= keys:
+        raise bad(f"missing holdout field(s): {sorted(HOLDOUT_FIELDS - keys)}")
+    allowed = ALLOWED_HOLDOUT if holdout else ALLOWED
+    if keys - allowed:
+        raise bad(f"extra field(s): {sorted(keys - allowed)}")
     sid, text = obj["id"], obj["text"]
     if not isinstance(sid, str) or not _ID.match(sid):
-        raise bad("id must match b-NNNN")
-    if not isinstance(text, str) or not text or len(text) > MAX_TEXT:
-        raise bad(f"text must be 1..{MAX_TEXT} characters")
+        raise bad("id must match b-NNNN or h-NNNN")
+    max_text = MAX_TEXT_HOLDOUT if holdout else MAX_TEXT
+    if not isinstance(text, str) or not text or len(text) > max_text:
+        raise bad(f"text must be 1..{max_text} characters")
+    if holdout:
+        if "kind" in obj and obj["kind"] not in KINDS:
+            raise bad("unknown kind")
+        if obj["domain"] not in DOMAINS:
+            raise bad("unknown domain")
+        if obj["difficulty"] not in DIFFICULTIES:
+            raise bad("unknown difficulty")
+        if obj["length_bucket"] != length_bucket(text):
+            raise bad("length_bucket does not match text length")
+        if not isinstance(obj["verified_by"], str) or not isinstance(obj["split"], str) or not obj["split"]:
+            raise bad("verified_by and split must be strings, split non-empty")
     if obj["lang"] not in LANGS:
         raise bad("lang must be th, en or mixed")
     if not isinstance(obj["source"], str) or not obj["source"]:
@@ -111,7 +176,8 @@ def _parse(obj: object, line_no: int) -> Sample:
             raise bad("labels overlap")
     if "hard_negative" in tags and labels:
         raise bad("hard_negative row must have no labels")
-    return Sample(sid, text, obj["lang"], ordered, obj["source"], obj["verified"], list(tags))
+    extra = {k: obj[k] for k in HOLDOUT_FIELDS | {"kind"} if k in obj} if holdout else {}
+    return Sample(sid, text, obj["lang"], ordered, obj["source"], obj["verified"], list(tags), **extra)
 
 
 def load(path: str | Path) -> list[Sample]:
@@ -168,4 +234,38 @@ def check_floors(samples: list[Sample], expected_rows: int | None = EXPECTED_ROW
     for tag in sorted(t for t in TAGS if t.startswith("messy_")):
         if comp.tags[tag] < MIN_PER_MESSY_TAG:
             problems.append(f"{tag} rows {comp.tags[tag]} < {MIN_PER_MESSY_TAG}")
+    return problems
+
+
+HOLDOUT_TARGETS = {"positive": 450, "multi": 150, "hard_negative": 300, "clean": 100}
+HOLDOUT_TOLERANCE = 0.05
+
+
+def holdout_kind(sample: Sample) -> str:
+    if sample.kind is not None:
+        return sample.kind
+    if "hard_negative" in sample.tags:
+        return "hard_negative"
+    if not sample.labels:
+        return "clean"
+    if "multi_entity" in sample.tags or "long_context" in sample.tags:
+        return "multi"
+    return "positive"
+
+
+def check_holdout_floors(samples: list[Sample]) -> list[str]:
+    """Return holdout composition problems: each kind within the tolerance of its target."""
+    counts = Counter(holdout_kind(s) for s in samples)
+    problems: list[str] = []
+    for kind, target in HOLDOUT_TARGETS.items():
+        low, high = round(target * (1 - HOLDOUT_TOLERANCE)), round(target * (1 + HOLDOUT_TOLERANCE))
+        if not low <= counts[kind] <= high:
+            problems.append(f"{kind} rows {counts[kind]} outside {low}..{high}")
+    total_target = sum(HOLDOUT_TARGETS.values())
+    low, high = round(total_target * (1 - HOLDOUT_TOLERANCE)), round(total_target * (1 + HOLDOUT_TOLERANCE))
+    if not low <= len(samples) <= high:
+        problems.append(f"rows {len(samples)} outside {low}..{high}")
+    for domain in sorted(DOMAINS):
+        if not any(s.domain == domain for s in samples):
+            problems.append(f"no rows for domain {domain}")
     return problems

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+HOLDOUT = ROOT / "data" / "holdout_v1.jsonl"
 
 
 def _step(name: str, cmd: list[str]) -> int:
@@ -21,10 +22,18 @@ def main(argv: list[str] | None = None) -> int:
         ("veri-latency", [py, "-m", "veri.eval.latency"]),
     ]
     results = [(name, _step(name, cmd)) for name, cmd in steps]
+    holdout_code = None
+    if HOLDOUT.exists():
+        holdout_code = _step(
+            "holdout_v1 (informational)",
+            [py, "-m", "veri.eval.run", "--dataset", str(HOLDOUT)],
+        )
     print("\n=== summary ===")
     for name, code in results:
         print(f"{name:<14}{'PASS' if code == 0 else f'FAIL (exit {code})'}")
     ok = all(code == 0 for _, code in results)
+    if holdout_code is not None:
+        print(f"{'holdout_v1':<14}{'reported (exit ' + str(holdout_code) + '), does not affect the result'}")
     print("veri-verify: " + ("PASS" if ok else "FAIL"))
     print("Note: DoD is claimable only from `veri-eval --require-verified` exit 0 (human-reviewed benchmark).")
     return 0 if ok else 1

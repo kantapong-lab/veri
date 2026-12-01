@@ -8,7 +8,7 @@ import pytest
 from veri.detectors.normalize import normalize
 from veri.eval.benchmark import BenchmarkError, check_floors, composition, load
 
-DATA = Path(__file__).resolve().parents[2] / "data" / "benchmark.jsonl"
+DATA = Path(__file__).resolve().parents[2] / "data" / "regression_unit.jsonl"
 
 
 @pytest.fixture(scope="module")

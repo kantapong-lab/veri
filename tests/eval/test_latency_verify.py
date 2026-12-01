@@ -26,7 +26,8 @@ def test_percentile():
     assert latency.percentile([5], 95) == 5
 
 
-def test_ac22_verify_runs_pytest_eval_and_latency(monkeypatch, capsys):
+def test_ac22_verify_runs_pytest_eval_and_latency(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(verify, "HOLDOUT", tmp_path / "none.jsonl")
     calls = []
     monkeypatch.setattr(verify, "_step", lambda name, cmd: calls.append((name, cmd)) or 0)
     assert verify.main() == 0
@@ -34,7 +35,19 @@ def test_ac22_verify_runs_pytest_eval_and_latency(monkeypatch, capsys):
     assert "veri-verify: PASS" in capsys.readouterr().out
 
 
-def test_ac22_verify_fails_if_any_step_fails(monkeypatch, capsys):
+def test_verify_reports_holdout_without_failing_on_it(monkeypatch, capsys, tmp_path):
+    holdout = tmp_path / "holdout_v1.jsonl"
+    holdout.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(verify, "HOLDOUT", holdout)
+    calls = []
+    monkeypatch.setattr(verify, "_step", lambda name, cmd: calls.append(name) or (1 if "holdout" in name else 0))
+    assert verify.main() == 0
+    assert calls[-1].startswith("holdout_v1") and len(calls) == 4
+    assert "holdout_v1" in capsys.readouterr().out
+
+
+def test_ac22_verify_fails_if_any_step_fails(monkeypatch, capsys, tmp_path):
+    monkeypatch.setattr(verify, "HOLDOUT", tmp_path / "none.jsonl")
     monkeypatch.setattr(verify, "_step", lambda name, cmd: 1 if name == "veri-eval" else 0)
     assert verify.main() == 1
     out = capsys.readouterr().out

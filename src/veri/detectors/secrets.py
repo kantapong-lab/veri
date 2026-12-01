@@ -20,9 +20,44 @@ _CONN = re.compile(
     r"[A-Za-z0-9._~%-]{0,64}:[A-Za-z0-9._~%!$&*+,;=-]{1,128}@"
     r"[A-Za-z0-9._~:/?#\[\]!$&()*+,;=%-]{1,255}"
 )
+_PREFIX = re.compile(r"(?:AKIA|ASIA|sk-proj-|sk-|sk_live_|sk_test_|rk_live_|gh[pousr]_|github_pat_)")
+_REPEAT = re.compile(r"(.)\1{5,}")
+_PLACEHOLDER_MARKERS = (
+    "example", "dummy", "changeme", "placeholder", "your", "sample", "fake", "redacted", "test", "xxxx",
+)
+_PLACEHOLDER_PASSWORDS = {
+    "password", "passwd", "pass", "pwd", "secret", "changeme", "123456", "12345678", "example", "dummy",
+}
+_PASSWORD = re.compile(r"://[A-Za-z0-9._~%-]{0,64}:([A-Za-z0-9._~%!$&*+,;=-]{1,128})@")
 _TRAILING = ".,;:!?)"
 KEY_CONFIDENCE = 1.0
 CONN_CONFIDENCE = 0.9
+
+
+def _is_placeholder_body(body: str) -> bool:
+    lowered = body.lower()
+    if any(marker in lowered for marker in _PLACEHOLDER_MARKERS):
+        return True
+    if _REPEAT.search(body):
+        return True
+    return len(body) >= 16 and len(set(lowered)) <= 4
+
+
+def _is_placeholder_key(value: str) -> bool:
+    prefix = _PREFIX.match(value)
+    return _is_placeholder_body(value[prefix.end() :] if prefix else value)
+
+
+def _is_placeholder_password(value: str) -> bool:
+    m = _PASSWORD.search(value)
+    if not m:
+        return False
+    password = m.group(1).lower()
+    return (
+        password in _PLACEHOLDER_PASSWORDS
+        or any(marker in password for marker in ("your", "example", "dummy", "changeme", "placeholder"))
+        or _REPEAT.search(password) is not None
+    )
 
 
 class SecretDetector:
@@ -34,6 +69,7 @@ class SecretDetector:
             out.extend(
                 Detection(self.type, m.start(), m.end(), KEY_CONFIDENCE)
                 for m in pat.finditer(text)
+                if not _is_placeholder_key(m.group())
             )
         pos = 0
         while True:
@@ -48,5 +84,6 @@ class SecretDetector:
             end = m.end()
             while end > m.start() and text[end - 1] in _TRAILING:
                 end -= 1
-            out.append(Detection(self.type, m.start(), end, CONN_CONFIDENCE))
+            if not _is_placeholder_password(m.group()):
+                out.append(Detection(self.type, m.start(), end, CONN_CONFIDENCE))
         return out
