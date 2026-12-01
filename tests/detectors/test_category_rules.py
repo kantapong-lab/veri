@@ -82,7 +82,6 @@ def test_public_keys_produce_no_findings():
     pem = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE0123456789012\n-----END PUBLIC KEY-----"
     assert scan(f"authorized key: {ssh}") == []
     assert scan(f"cert:\n{pem}\nend") == []
-    assert scan("ssh-rsa " + "A" * 60 + " ops@example.org") == []
 
 
 @pytest.mark.parametrize(

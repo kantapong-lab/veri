@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 
 from .normalize import normalize
+from .phone import PhoneDetector
 from .types import Detection, DetectionType
 
 _GROUPINGS = [(3, 1, 5, 1), (3, 3, 4), (4, 4, 4), (3, 6, 1), (4, 6), (3, 7), (1, 4, 5, 1), (2, 4, 4)]
@@ -59,7 +60,11 @@ def _nearest(pattern: re.Pattern[str], before: str, after: str) -> tuple[int, in
     return best
 
 
-def _has_context(text: str, start: int, end: int) -> bool:
+def _is_phone_shaped(phones: list[Detection], start: int, end: int) -> bool:
+    return any(p.start <= start and end <= p.end for p in phones)
+
+
+def _has_context(text: str, start: int, end: int, phone_shaped: bool) -> bool:
     before = text[max(0, start - BEFORE) : start]
     cut = before.rfind("\n\n")
     if cut != -1:
@@ -72,10 +77,8 @@ def _has_context(text: str, start: int, end: int) -> bool:
     weak = _nearest(_WEAK, before, after)
     if strong is None and weak is None:
         return False
-    if strong is None:
-        digits = re.sub("[^0-9]", "", text[start:end])
-        if digits.startswith("0") and len(digits) == 10:
-            return False
+    if strong is None and phone_shaped:
+        return False
     nearest = min(d for d in (strong, weak) if d is not None)
     negative = _nearest(_NEGATIVE, before, after)
     return negative is None or nearest <= negative
@@ -89,8 +92,9 @@ class BankAccountDetector:
         spans: set[tuple[int, int]] = set()
         for pattern in _NUMBER_PATTERNS:
             spans.update((m.start(), m.end()) for m in pattern.finditer(norm))
+        phones = PhoneDetector().scan(text)
         return [
             Detection(self.type, s, e, CONFIDENCE)
             for s, e in sorted(spans)
-            if _has_context(norm, s, e)
+            if _has_context(norm, s, e, _is_phone_shaped(phones, s, e))
         ]

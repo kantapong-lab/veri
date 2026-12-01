@@ -7,6 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 HOLDOUT = ROOT / "data" / "holdout_v1.jsonl"
+INVALID_DATASET = 2
 
 
 def _step(name: str, cmd: list[str]) -> int:
@@ -31,9 +32,10 @@ def main(argv: list[str] | None = None) -> int:
     print("\n=== summary ===")
     for name, code in results:
         print(f"{name:<14}{'PASS' if code == 0 else f'FAIL (exit {code})'}")
-    ok = all(code == 0 for _, code in results)
+    ok = all(code == 0 for _, code in results) and holdout_code != INVALID_DATASET
     if holdout_code is not None:
-        print(f"{'holdout_v1':<14}{'reported (exit ' + str(holdout_code) + '), does not affect the result'}")
+        effect = "invalid file, fails the run" if holdout_code == INVALID_DATASET else "does not affect the result"
+        print(f"{'holdout_v1':<14}reported (exit {holdout_code}), {effect}")
     print("veri-verify: " + ("PASS" if ok else "FAIL"))
     print("Note: DoD is claimable only from `veri-eval --require-verified` exit 0 (human-reviewed benchmark).")
     return 0 if ok else 1

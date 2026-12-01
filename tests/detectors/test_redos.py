@@ -4,6 +4,7 @@ import time
 import pytest
 
 from veri.detectors import scan
+from veri.detectors.public_key import public_key_spans
 from veri.detectors.registry import DETECTORS
 
 ADVERSARIAL = {
@@ -28,6 +29,23 @@ ADVERSARIAL = {
     "phone_near": "+66 " + "8 " * 2500,
     "mixed_prefix": "0" + "6" * 5000,
 }
+
+
+PUBLIC_KEY_ADVERSARIAL = {
+    "begin_run": "-----BEGIN PUBLIC KEY-----" * 400,
+    "unterminated_body": "-----BEGIN PUBLIC KEY-----" + "A \n" * 4000,
+    "end_near": "-----BEGIN PUBLIC KEY-----\n" + "-----END PUBLIC KEY-" * 400,
+    "ssh_run": "ssh-rsa " * 1500,
+    "ssh_long_key": "ssh-rsa " + "A" * 10000,
+}
+
+
+@pytest.mark.parametrize("name", sorted(PUBLIC_KEY_ADVERSARIAL))
+def test_public_key_filter_fast(name):
+    text = PUBLIC_KEY_ADVERSARIAL[name]
+    start = time.perf_counter()
+    public_key_spans(text)
+    assert (time.perf_counter() - start) * 1000 < 100
 
 
 @pytest.mark.parametrize("name", sorted(ADVERSARIAL))
