@@ -25,9 +25,7 @@ _REPEAT = re.compile(r"(.)\1{5,}")
 _PLACEHOLDER_MARKERS = (
     "example", "dummy", "changeme", "placeholder", "your", "sample", "fake", "redacted", "test", "xxxx",
 )
-_PLACEHOLDER_PASSWORDS = {
-    "password", "passwd", "pass", "pwd", "secret", "changeme", "123456", "12345678", "example", "dummy",
-}
+_PLACEHOLDER_PASSWORDS = {"password", "passwd", "changeme", "example", "dummy"}
 _PASSWORD = re.compile(r"://[A-Za-z0-9._~%-]{0,64}:([A-Za-z0-9._~%!$&*+,;=-]{1,128})@")
 _TRAILING = ".,;:!?)"
 KEY_CONFIDENCE = 1.0

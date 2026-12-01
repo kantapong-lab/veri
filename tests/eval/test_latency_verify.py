@@ -46,6 +46,15 @@ def test_verify_reports_holdout_without_failing_on_it(monkeypatch, capsys, tmp_p
     assert "holdout_v1" in capsys.readouterr().out
 
 
+def test_verify_fails_if_the_holdout_file_is_invalid(monkeypatch, capsys, tmp_path):
+    holdout = tmp_path / "holdout_v1.jsonl"
+    holdout.write_text("x", encoding="utf-8")
+    monkeypatch.setattr(verify, "HOLDOUT", holdout)
+    monkeypatch.setattr(verify, "_step", lambda name, cmd: 2 if "holdout" in name else 0)
+    assert verify.main() == 1
+    assert "veri-verify: FAIL" in capsys.readouterr().out
+
+
 def test_ac22_verify_fails_if_any_step_fails(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(verify, "HOLDOUT", tmp_path / "none.jsonl")
     monkeypatch.setattr(verify, "_step", lambda name, cmd: 1 if name == "veri-eval" else 0)

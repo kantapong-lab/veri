@@ -12,7 +12,10 @@ _RE = re.compile(
     r"(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@"
     r"(?:[A-Za-z0-9-]{1,63}\.){1,8}[A-Za-z]{2,24}(?![A-Za-z0-9-])"
 )
-_SCP_PATH = re.compile(r":[A-Za-z0-9_~/.-]")
+_SCP_PATH = re.compile(
+    r":(?:~|/|[A-Za-z0-9_.-]{1,100}/|[A-Za-z0-9_.-]{1,100}\.git(?![A-Za-z0-9]))"
+)
+_ENDS_USERINFO = re.compile(r"[/?#\"',<>\\|]")
 _LOOKBACK = 200
 CONFIDENCE = 0.95
 
@@ -24,7 +27,8 @@ def _is_scp_remote(text: str, end: int) -> bool:
 def _is_url_userinfo(text: str, start: int) -> bool:
     prefix = text[max(0, start - _LOOKBACK) : start]
     token = re.split(r"\s", prefix)[-1]
-    return "://" in token
+    _, scheme, authority = token.rpartition("://")
+    return bool(scheme) and _ENDS_USERINFO.search(authority) is None
 
 
 class EmailDetector:
