@@ -1,5 +1,5 @@
 # Checkpoint: veri-phase1
-Updated: step 4 · round 2
+Updated: step 4 · round 3
 
 ## Goal
 VERI Phase 1: Thai PII/secret regex guardrail (Layer 1) with taxonomy, 500-sample benchmark, FastAPI POST /v1/guard/input, monitor and strict_pdpa profiles, CPU Docker, one-command eval. See decisions in session.
@@ -26,5 +26,7 @@ None.
 ## History
 - earlier rounds, one line each in rounds/: earlier rounds, one line each in rounds/ and step 6 r1
 - step 4 r2: Dockerfile, .dockerignore, .gitattributes added, commit 693be1d on be/veri-phase1; docker not built, user will test [4-r2]
+- step 4 r3: B-1..B-15 fixed (comments removed, behavior unchanged); veri-verify exit 0; commit 998b6cd; V-1 and V-2 go to the user [4-r3]
 
 [4-r2]: rounds/4-r2.md
+[4-r3]: rounds/4-r3.md
