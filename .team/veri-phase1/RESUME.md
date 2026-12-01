@@ -1,10 +1,14 @@
 # veri-phase1: resume notes (written 2026-12-01 when the user paused)
 
-## Final 2026-12-01: holdout_v2 scored ONCE, DoD FAILED (supersedes everything below)
+## CLOSED 2026-12-01 (supersedes everything below)
+- Human gate: user approved feature/veri-phase1; muffy closed the task (efb9e99). DoD NOT MET. Release notes and Deploy hand-off: release-notes.md.
+- Not done: commit untracked docs/ (adr, api, plan, stacks, strategy.md); merge to main; test_command; ac-tests-be.md and contract/limitations.md stale.
+
+## holdout_v2 scored ONCE, DoD FAILED
 - All 1,002 rows verified by KantaP (no label changed). Scored at HEAD 24bfbd7 (code = be 31bf0ab); full output holdout-v2-eval.txt, exit 1.
 - Fail: BANK_ACCOUNT F1 0.912 < 0.92; hard-negative FPR 0.033 (10/300) >= 0.03. Pass: THAI_ID .988, PHONE .950, EMAIL 1.000, CREDIT_CARD .947, SECRET .944.
 - DO NOT rerun on v2, edit its labels, read its failing rows or tune from this result. Any fix from it makes v2 a dev set; a DoD claim then needs a blind, verified holdout_v3.
-- Decided: the user accepted this as the Phase 1 result, DoD NOT MET; fixes later with a new blind v3. Docker test passed (user run: healthz, MASK, p95 20.79 ms, non-root, audit log); fresh-machine time under 15 min not reported. Waiting on: the Human gate, unanswered. Later: whether veri-verify should include the verified holdout.
+- Decided: the user accepted this as the Phase 1 result, DoD NOT MET; fixes later with a new blind v3. Docker test passed (user run: healthz, MASK, p95 20.79 ms, non-root, audit log); fresh-machine time under 15 min not reported. Later: whether veri-verify should include the verified holdout.
 
 ## Older: holdout_v2 generated, unverified
 - data/holdout_v2.jsonl (1,002 rows, 450/150/300/102, verified=false) from 6 blind writers (brief holdout-v2-brief.md). Assembled with scripts/build_holdout.py with SPLIT overridden to holdout_v2; no detector was run on it.

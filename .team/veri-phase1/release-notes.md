@@ -12,7 +12,7 @@ Branch `feature/veri-phase1`. Backend only (no UI). Never deployed by the agent;
 - **A fix informed by this result needs a new blind, user-verified `holdout_v3`** before any DoD claim. Once a fix is informed by it, holdout_v2 counts as a dev set. Outside the skipped gate, `uv run veri-verify` was run by hand on the feature branch with the final detector code (670 passed, PASS); it does not include holdout_v2.
 - **Docker (user run, pasted in chat, not run by the agent):** image `veri:phase1` ran; `GET /healthz` ok; `POST /v1/guard/input` with an email returned `MASK` and `contact [EMAIL_1]`; `veri-latency --url`, 300 runs of about 2,000 chars: p50 4.88 ms, **p95 20.79 ms** (< 25 PASS), max 28.63 ms; container user `uid=10001(veri)` (non-root); audit lines carry no raw text, matched value or mask_map, `privacy_mode` true.
 - **Not verified:** the AC-21 item "CPU-only Docker image gives a working `/v1/guard/input` in < 15 min on a fresh machine". The user did not report build time. Treat as open.
-- **Test gate: SKIPPED, not passed.** `qa-report.md` records "test gate skipped: no `test_command` in .team/config.json, so no test was run." No pytest result is claimed in these notes.
+- **Test gate: SKIPPED, not passed.** `qa-report.md` records "test gate skipped: no `test_command` in .team/config.json, so no test was run." The only pytest result cited here is the manual `veri-verify` run above.
 
 ## Changes
 
@@ -50,7 +50,7 @@ None. No database and no migration files in the diff.
 
 ## Deploy hand-off
 
-- **Branch and commit:** `feature/veri-phase1`. Commit at the time of writing `0c70212` (`docs(feature): human gate approved for veri-phase1`). The docs commit for this round is added by the Orchestrator; deploy the commit the user approves.
+- **Branch and commit:** `feature/veri-phase1`. Use the head of the branch after closing; deploy the commit the user approves.
 - **Migrations to run:** none.
 - **New env vars / config** (defaults from `src/veri/api/config.py` and `Dockerfile`):
   - `VERI_MAX_TEXT_CHARS` = 10000 (text over this gives 413 `payload_too_large`)
@@ -69,9 +69,9 @@ None. No database and no migration files in the diff.
   - Latency p95 under 25 ms on your hardware (`veri-latency --url`).
 - **Do not deploy to production on the basis of these notes.** The DoD is not met (see Status). The user decides.
 
-## Known limitations (accepted by the user, 2026-12-01)
+## Known limitations
 
-Full list: `.team/veri-phase1/contract/limitations.md`. Main items:
+Not all of these were put to the user; the accepted ones are recorded in `decisions.md`. Full list: `.team/veri-phase1/contract/limitations.md` (stale on holdout_v2 and Docker). Main items:
 
 - No authentication and no rate limit; a gateway is required before any deployment (ADR 0002).
 - Bank context is wide and counts misspelled keywords (possible false positives). `โอน 1234-567-890` is not detected.
