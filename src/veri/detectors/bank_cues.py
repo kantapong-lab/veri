@@ -5,13 +5,20 @@ import re
 
 _STRONG = re.compile(
     "บัญชี?|ธนาคาร|บ/ช|บช\\.|(?<![ก-๙])บช(?![ก-๙])|"
-    "account|acount|accnt|acct|acnt|a/c|(?<![a-z])bank(?![a-z])",
+    r"(?<![a-z])(?:bank[ -]?)?(?:accounts?|acount|accnt|acct|acnt|a/c)"
+    r"(?:no|number)?(?![a-z])|(?<![a-z])bank(?![a-z])",
     re.IGNORECASE,
 )
+_BANK_NAME = (
+    r"กสิกร(?:ไทย)?|ไทยพาณิชย์|กรุงเทพ|กรุงไทย|ทหารไทย|ออมสิน|กรุงศรี|ธ\.?ก\.?ส|"
+    r"krungsri|kbank|(?-i:(?<![A-Za-z])BAY(?![A-Za-z]))|"
+    r"(?<![a-z])(?:scb|ktb|bbl|ttb|gsb|baac|uob|cimb|tisco|lh)(?![a-z])"
+)
+_TRANSFER_DESTINATION = re.compile(
+    rf"โอน(?:เงิน)?เข้า[ \t]*(?:{_BANK_NAME})[ \t:]*\Z", re.IGNORECASE
+)
 _WEAK = re.compile(
-    "กสิกร|ไทยพาณิชย์|กรุงเทพ|กรุงไทย|ทหารไทย|ออมสิน|กรุงศรี|ธ\\.?ก\\.?ส|โอน|ชำระ|ยอดเข้า|พร้อมเพย์|"
-    "krungsri|kbank|transfer|deposit|(?-i:(?<![A-Za-z])BAY(?![A-Za-z]))|"
-    "(?<![a-z])(?:scb|ktb|bbl|ttb|gsb|baac|uob|cimb|tisco|lh|wire)(?![a-z])",
+    rf"{_BANK_NAME}|โอน|ชำระ|ยอดเข้า|พร้อมเพย์|transfer|deposit|(?<![a-z])wire(?![a-z])",
     re.IGNORECASE,
 )
 _NEGATIVE = re.compile(
@@ -59,7 +66,10 @@ def _gap_after_last(pattern: re.Pattern[str], lead_in: str) -> str | None:
 
 def strong_cue_introduces(before: str) -> bool:
     """A strong cue leads into the number with no phone or other cue in between."""
-    gap = _gap_after_last(_STRONG, _lead_in(before))
+    lead_in = _lead_in(before)
+    if _TRANSFER_DESTINATION.search(lead_in[-INTRODUCES:]):
+        return True
+    gap = _gap_after_last(_STRONG, lead_in)
     return gap is not None and not _NEGATIVE.search(gap) and not _CONTACT.search(gap)
 
 

@@ -27,6 +27,8 @@ def found(text):
         ("เลขบัญชีสำหรับทำธุรกรรม 5127730946", "5127730946"),
         ("account for each transaction: 5127730946", "5127730946"),
         ("refund account 5127730946", "5127730946"),
+        ("โอนเข้ากสิกร0815550147ชื่อบัญชีสมใจ", "0815550147"),
+        ("โอนเข้า SCB: ๐๘๑๕๕๕๐๑๔๗", "๐๘๑๕๕๕๐๑๔๗"),
     ],
 )
 def test_account_is_found(text, value):
@@ -42,6 +44,9 @@ def test_account_is_found(text, value):
         ("0815550147", "มาลี เลขที่บัญชี รอยืนยัน\nพร้อมเพย์ {} ยอด 100"),
         ("0815550147", "Mrs. Dee {}, Mr. Bank (legal)"),
         ("0815550147", "payroll Example Bank, contact {} today"),
+        ("0815550147", "โอนเข้า SCB แล้วโทร {}"),
+        ("0815550147", "โอนเข้า SCB\n{}"),
+        ("0815550147", "the accountant is available on {}"),
         ("0815550147", "โอนเข้าบัญชี 512-7-73094-6 แล้ว ติดต่อ {}"),
         ("+66815550147", "หรือ {}\nเลขที่บัญชี รอแจ้ง"),
     ],
@@ -74,6 +79,8 @@ def test_plus_prefixed_number_is_a_phone_even_after_a_strong_cue(text):
         "slip ref no 512773094618, not a bank account",
         "โอนแล้ว 500 บาท 5127730946 เลขพัสดุ",
         "loading bay 5127730946",
+        "accountability survey 5127730946",
+        "accounting software build 5127730946",
         "บัญชี ปิดยอด 2024-12-01-10",
     ],
 )
