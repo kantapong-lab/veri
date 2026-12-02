@@ -1,0 +1,100 @@
+# API: POST /v1/guard/input and GET /healthz
+
+Phase 1 backend API. Screens one prompt for Thai PII and secrets. No authentication and no rate limit in Phase 1; put a gateway in front before any deployment (ADR 0002).
+
+Sources: `.team/veri-phase1/contract/endpoints/guard-input.md`, `.team/veri-phase1/contract/endpoints/healthz.md`, `src/veri/api/routes.py`, `src/veri/api/schemas.py`, `src/veri/api/app.py`, `src/veri/api/audit.py`.
+
+## POST /v1/guard/input
+
+### Request
+
+`Content-Type: application/json`
+
+| Field | Type | Rule |
+|---|---|---|
+| `text` | string | required; may be empty; at most `VERI_MAX_TEXT_CHARS` (default 10000) |
+| `profile` | string | optional: `strict_pdpa` (default) or `monitor`; any other value is 422 |
+
+Unknown extra fields are rejected with 422.
+
+```bash
+curl -s -X POST http://localhost:8000/v1/guard/input \
+  -H "Content-Type: application/json" \
+  -d '{"text":"ID is 1-0010-00012-34-2","profile":"strict_pdpa"}'
+```
+
+### Response 200
+
+```json
+{"request_id":"9c1e5a...","action":"MASK","latency_ms":1.37,
+ "detections":[{"type":"THAI_ID","confidence":0.99,"span":{"start":6,"end":23},"action":"MASK"}],
+ "sanitized_text":"ID is [THAI_ID_1]","mask_map":{"[THAI_ID_1]":"1-0010-00012-34-2"}}
+```
+
+| Field | Type | Meaning |
+|---|---|---|
+| `request_id` | string | UUID4 hex; also in the `X-Request-ID` header and the audit line |
+| `action` | `ALLOW`, `LOG_ONLY`, `MASK`, `BLOCK` | most severe detection action; no detections gives `ALLOW` |
+| `latency_ms` | number | handler time, 3 decimals |
+| `detections` | array | sorted by `span.start`, no overlaps |
+| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT` or `SECRET` |
+| `detections[].confidence` | number | fixed per type |
+| `detections[].span` | object | `{start, end}` in Unicode code points of the original `text`; end exclusive. UTF-16 clients must convert |
+| `detections[].action` | string | per-detection action from the profile table |
+| `sanitized_text` | string | see table below; never null |
+| `mask_map` | object | placeholder to original value; empty unless `action` is `MASK` |
+
+| Case | `sanitized_text` | `mask_map` |
+|---|---|---|
+| `ALLOW` | input unchanged | `{}` |
+| `monitor`, any detection | input unchanged | `{}` |
+| `strict_pdpa`, `MASK` | each detection replaced by its placeholder | `{placeholder: original}` for each |
+| `strict_pdpa`, `BLOCK` | `""` (blocked content is never forwarded) | `{}` |
+
+### Profiles
+
+| Type | `strict_pdpa` | `monitor` |
+|---|---|---|
+| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT` | MASK | LOG_ONLY |
+| `CREDIT_CARD`, `SECRET` | BLOCK | LOG_ONLY |
+
+Under `monitor` the text is never changed, and the top-level `action` is what `strict_pdpa` would return.
+
+### Placeholders
+
+`[TYPE_n]`, for example `[THAI_ID_1]`, `[PHONE_2]`. `n` counts per type from 1 in order of appearance. Each span gets its own placeholder. If the input already contains a generated placeholder, that index is skipped. Restore: replace each placeholder in `sanitized_text` with its `mask_map` value to get the original input.
+
+### Errors
+
+One shape for every error:
+
+```json
+{"error":{"code":"validation_error","message":"Request validation failed","details":[{"loc":["body","text"],"msg":"Field required"}]},"request_id":"..."}
+```
+
+The request body is never echoed in errors, and no stack traces are returned.
+
+| Status | `error.code` | When |
+|---|---|---|
+| 422 | `validation_error` | missing `text`, wrong type, unknown `profile`, unknown field, invalid JSON |
+| 413 | `payload_too_large` | `text` longer than `VERI_MAX_TEXT_CHARS`, or declared `Content-Length` over `VERI_MAX_BODY_BYTES` (default 262144) |
+| 405, 404 | (FastAPI default, wrapped in the same shape) | wrong method, unknown route |
+| 500 | `internal_error` | unexpected failure; generic message |
+
+### Latency
+
+Target: p95 under 25 ms for about 2,000 characters on CPU in Docker, including routing, validation and the audit write. Phase 1 user measurement (Docker): p95 20.79 ms over 300 runs.
+
+## GET /healthz
+
+- No body, no parameters, no auth, not audited.
+- `200` `{"status":"ok"}`
+- `503` `{"status":"unavailable"}` if the audit log directory cannot be created or written.
+
+```bash
+curl -s http://localhost:8000/healthz
+```
+
+## Audit log
+
+One JSON line per 200 response, appended to `VERI_AUDIT_LOG_PATH`. Fields include `ts`, `request_id`, `profile`, `action`, `types`, `counts`, `text_len`, `latency_ms`, `privacy_mode`. With Privacy Mode on (default) no raw text, matched values or `mask_map` are written. An audit write failure does not fail the request.
