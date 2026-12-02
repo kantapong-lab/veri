@@ -2,3 +2,10 @@
 __pycache__/
 .env*
 .team/worktrees/
+
+# fake-secret benchmark data, blocked by GitHub push protection; kept local only
+data/holdout_v*.jsonl
+data/benchmark.jsonl
+data/regression_unit.jsonl
+.team/veri-phase1/holdout-v2-review/
+.team/veri-phase1/diff-*.patch
