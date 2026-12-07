@@ -27,8 +27,8 @@ Overlap (V-9): AC-4 to AC-9 describe one detector's match; matches that overlap 
 - AC-15 Given a missing text, wrong type or unknown profile, when called, then 422; given text over the size limit, then rejection (413 or 422). [AC-15] P1
 - AC-16 Given GET /healthz, when called, then 200. [AC-16] P0
 - AC-17 Given Privacy Mode default, when requests are handled, then one JSON line per request is appended (request_id, action, types, counts, latency) with no raw text or matched values. [AC-17] P0
-- AC-18 Given a fresh blind holdout_v2 with user-verified labels (holdout_v1 is a DEV set), when veri-eval runs with --require-verified, then F1 >= 92% per regex-covered type and it prints per-type P/R/F1; below threshold exits non-zero. [AC-18] P0
-- AC-19 Given the hard negatives of that holdout_v2, when run, then false-positive rate < 3%. [AC-19] P0
+- AC-18 Given the fresh blind holdout_v4 with user-verified labels (holdout_v1 is a DEV set), when veri-eval runs with --require-verified, then F1 >= 92% per regex-covered type and it prints per-type P/R/F1; below threshold exits non-zero. [AC-18] P0
+- AC-19 Given the hard negatives of that holdout_v4, when run, then false-positive rate < 3%. [AC-19] P0
 - AC-20 Given prompts up to ~2,000 chars on CPU in Docker, when benchmarked, then p95 < 25 ms. [AC-20] P0
 - AC-21 Given a fresh machine, when the Docker image builds and runs, then /v1/guard/input works in < 15 min; image is CPU-only, non-root, pinned deps, with healthcheck. [AC-21] P1
 - AC-22 Given the repo, when one command runs, then pytest, the benchmark script on the regression set and the latency check execute and report; holdout_v1 results are informational and an invalid holdout file fails the run. [AC-22] P0

@@ -4,15 +4,12 @@ Branch `feature/veri-phase1`. Backend only (no UI). Never deployed by the agent;
 
 ## Status (read first)
 
-- **Phase 1 Definition of Done: NOT MET.** The user accepted the holdout_v2 result as the Phase 1 result and recorded it as DoD NOT MET (decisions.md, 2026-12-01).
-  - `BANK_ACCOUNT` F1 **0.912** < 0.92 required (recall 0.847; 27 of 177 missed).
-  - Hard-negative false-positive rate **0.033** (10/300 rows) >= 0.03 allowed.
-  - The other five types passed: THAI_ID F1 0.988, PHONE 0.950, EMAIL 1.000, CREDIT_CARD 0.947, SECRET 0.944. (`MICRO` line in the eval: F1 0.958, reported but not a DoD gate.)
-  - Source: `holdout-v2-eval.txt`, command `uv run veri-eval --dataset data/holdout_v2.jsonl --min-f1 0.92 --max-fpr 0.03 --require-verified`, exit code 1, verified 1002/1002.
-- **A fix informed by this result needs a new blind, user-verified `holdout_v3`** before any DoD claim. Once a fix is informed by it, holdout_v2 counts as a dev set. Outside the skipped gate, `uv run veri-verify` was run by hand on the feature branch with the final detector code (670 passed, PASS); it does not include holdout_v2.
-- **Docker (user run, pasted in chat, not run by the agent):** image `veri:phase1` ran; `GET /healthz` ok; `POST /v1/guard/input` with an email returned `MASK` and `contact [EMAIL_1]`; `veri-latency --url`, 300 runs of about 2,000 chars: p50 4.88 ms, **p95 20.79 ms** (< 25 PASS), max 28.63 ms; container user `uid=10001(veri)` (non-root); audit lines carry no raw text, matched value or mask_map, `privacy_mode` true.
-- **Not verified:** the AC-21 item "CPU-only Docker image gives a working `/v1/guard/input` in < 15 min on a fresh machine". The user did not report build time. Treat as open.
-- **Test gate: SKIPPED, not passed.** `qa-report.md` records "test gate skipped: no `test_command` in .team/config.json, so no test was run." The only pytest result cited here is the manual `veri-verify` run above.
+- **Phase 1 acceptance passed** at frozen detector commit `ce08970b0d28c0aedfaf27113f1c5d8c9dfec7b8`.
+- **Blind holdout_v4 (AC-18 and AC-19): PASS.** All 1,002 rows were user-verified. Per-type F1: THAI_ID 0.988, PHONE 0.988, EMAIL 1.000, CREDIT_CARD 0.971, BANK_ACCOUNT 0.980, SECRET 0.936. Hard-negative false-positive rate was 2.0% (6/300). See the [v4 score report](../holdout-v4/score.txt).
+- **Fresh CPU Docker run (AC-21): PASS, 20.233 seconds of the 15-minute limit.** On 2026-12-07, the user-confirmed fresh `dcss-server-2` VM ran Linux x86_64 with Docker 29.10.1. From the start of `docker build --pull --no-cache`, the image built in 18.691 s and startup plus the first successful localhost `POST /v1/guard/input` took 1.542 s. The API returned `MASK` and `contact [EMAIL_1]`. The container configured user `veri`, a `/healthz` healthcheck, and no GPU device requests. The SSH shell processed a trailing carriage return after printing the verified result and returned 127 after the measurement.
+- **Docker latency (AC-20): PASS** in the earlier user-run smoke test. Across 300 prompts of about 2,000 chars, p95 was 20.79 ms against the 25 ms limit. The user also verified health, non-root UID 10001, and privacy-safe audit output.
+- **One-command verification (AC-22): PASS.** The manual `veri-verify` run for the frozen detector passed 679 tests. The earlier automated test gate was skipped, as recorded in `qa-report.md`.
+- Historical holdout_v2 results remain recorded in `holdout-v2-eval.txt` and `decisions.md`.
 
 ## Changes
 
@@ -71,7 +68,7 @@ None. No database and no migration files in the diff.
 
 ## Known limitations
 
-Not all of these were put to the user; the accepted ones are recorded in `decisions.md`. Full list: `.team/veri-phase1/contract/limitations.md` (stale on holdout_v2 and Docker). Main items:
+Not all of these were put to the user; the accepted ones are recorded in `decisions.md`. Full list: `.team/veri-phase1/contract/limitations.md` (historical). Main items:
 
 - No authentication and no rate limit; a gateway is required before any deployment (ADR 0002).
 - Bank context is wide and counts misspelled keywords (possible false positives). `โอน 1234-567-890` is not detected.

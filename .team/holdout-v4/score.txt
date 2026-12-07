@@ -1,0 +1,46 @@
+Detector ce08970b0d28c0aedfaf27113f1c5d8c9dfec7b8
+Verified dataset SHA256 088de9f824d65a64b57d3780f7ad302bb1f3877ccee9343a0c88a1cb614afb9f
+type             TP   FP   FN  precision   recall      F1
+THAI_ID         127    3    0      0.977    1.000   0.988
+PHONE           128    3    0      0.977    1.000   0.988
+EMAIL           136    0    0      1.000    1.000   1.000
+CREDIT_CARD     117    1    6      0.992    0.951   0.971
+BANK_ACCOUNT    121    0    5      1.000    0.960   0.980
+SECRET          102    0   14      1.000    0.879   0.936
+MICRO           731    7   25      0.991    0.967   0.979
+hard-negative FPR: 0.020 (6/300 rows with a detection)
+verified: 1002/1002
+
+F1 per type by domain (- = no labels and no detections)
+domain            rows       THAI_ID         PHONE         EMAIL   CREDIT_CARD  BANK_ACCOUNT        SECRET
+dev_support        167         1.000         1.000         1.000         1.000         1.000         0.914
+finance_chat       167         0.977         1.000         1.000         1.000         0.976         0.947
+hr_email           167         0.978         1.000         1.000         1.000         1.000         0.909
+line_cs            167         0.977         0.978         1.000         0.824         0.974         1.000
+medical_legal      167         1.000         1.000         1.000         0.977         0.952         0.889
+rag_contract       167         1.000         0.955         1.000         1.000         0.976         0.947
+
+F1 per type by length_bucket (- = no labels and no detections)
+length_bucket     rows       THAI_ID         PHONE         EMAIL   CREDIT_CARD  BANK_ACCOUNT        SECRET
+long                54         1.000         1.000         1.000         0.971         0.974         0.889
+medium             163         1.000         0.987         1.000         0.971         0.960         0.960
+short              785         0.980         0.986         1.000         0.971         0.987         0.933
+
+hard-negative FPR per tag
+barcode13                        4/24     0.167
+git_ssh_url                      0/23     0.000
+handle_not_email                 0/20     0.000
+invalid_id_checksum_context      0/24     0.000
+invalid_luhn_16                  0/24     0.000
+order_id                         0/24     0.000
+placeholder_secret               0/24     0.000
+price_or_date                    0/24     0.000
+product_code_plate_like          0/18     0.000
+public_key                       0/23     0.000
+tracking_number                  2/24     0.083
+url_no_password                  0/24     0.000
+version_or_time                  0/24     0.000
+holdout composition: ok
+PASS. DoD-eligible: yes (all rows verified)
+
+Exit code 0
