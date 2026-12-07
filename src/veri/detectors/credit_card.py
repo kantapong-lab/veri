@@ -15,6 +15,7 @@ from .thai_id import checksum_ok as thai_id_checksum_ok
 from .types import Detection, DetectionType
 
 _RUN = re.compile(r"[0-9]+")
+_EXPIRY = re.compile(r"(?:0?[1-9]|1[0-2])/(?:[0-9]{4}|[0-9]{2})(?![0-9])")
 CONFIDENCE = 0.97
 MIN_DIGITS, MAX_DIGITS, MIN_INNER_RUN = 13, 19, 3
 
@@ -41,6 +42,8 @@ class CreditCardDetector:
                         runs[j][0] - prev_end != 1
                         or norm[prev_end] not in " -"
                         or prev_end - prev_start < MIN_INNER_RUN
+                        or (total >= MIN_DIGITS and norm[prev_end] == " "
+                            and _EXPIRY.match(norm, runs[j][0]))
                     ):
                         break
                 total += runs[j][1] - runs[j][0]

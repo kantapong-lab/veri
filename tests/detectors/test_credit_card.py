@@ -48,6 +48,14 @@ def test_card_after_another_number():
     assert found("ref 12 4111 1111 1111 1111") == ["4111 1111 1111 1111"]
 
 
+def test_expiry_month_cannot_extend_a_valid_card():
+    assert found("card 4111 1111 1111 1111 3/28") == ["4111 1111 1111 1111"]
+
+
+def test_expiry_month_cannot_make_an_invalid_card_pass_luhn():
+    assert found("card 4111111111111112 09/2028") == []
+
+
 def test_too_short_or_long():
     assert found("411111111111") == []
     assert found("4" * 25) == []
