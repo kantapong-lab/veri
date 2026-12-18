@@ -13,6 +13,7 @@ class DetectionType(str, Enum):
     CREDIT_CARD = "CREDIT_CARD"
     BANK_ACCOUNT = "BANK_ACCOUNT"
     SECRET = "SECRET"
+    PERSON_NAME = "PERSON_NAME"
 
 
 @dataclass(frozen=True)

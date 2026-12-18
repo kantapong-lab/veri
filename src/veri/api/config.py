@@ -15,6 +15,7 @@ class Config:
     max_body_bytes: int = 262_144
     audit_log_path: str = "audit/audit.jsonl"
     privacy_mode: bool = True
+    person_name_model_dir: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Config":
@@ -25,4 +26,5 @@ class Config:
             max_body_bytes=int(e.get("VERI_MAX_BODY_BYTES", d.max_body_bytes)),
             audit_log_path=e.get("VERI_AUDIT_LOG_PATH", d.audit_log_path),
             privacy_mode=_bool(e.get("VERI_PRIVACY_MODE", "true")),
+            person_name_model_dir=e.get("VERI_PERSON_NAME_MODEL_DIR") or None,
         )

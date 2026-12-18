@@ -39,7 +39,13 @@ def guard_input(body: GuardRequest, request: Request):
         return error_response(
             413, "payload_too_large", "Text exceeds the size limit", request_id
         )
-    result = guard(body.text, body.profile)
+    person_names = request.app.state.person_names
+    if person_names is None and config.person_name_model_dir is not None:
+        return error_response(503, "model_unavailable", "Person-name model unavailable", request_id)
+    if person_names is None:
+        result = guard(body.text, body.profile)
+    else:
+        result = guard(body.text, body.profile, person_names=person_names)
     detections = [
         DetectionOut(
             type=g.detection.type.value,

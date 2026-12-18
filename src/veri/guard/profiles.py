@@ -24,6 +24,7 @@ STRICT_PDPA_ACTIONS: dict[DetectionType, Action] = {
     DetectionType.THAI_ID: Action.MASK,
     DetectionType.PHONE: Action.MASK,
     DetectionType.EMAIL: Action.MASK,
+    DetectionType.PERSON_NAME: Action.MASK,
     DetectionType.BANK_ACCOUNT: Action.MASK,
     DetectionType.CREDIT_CARD: Action.BLOCK,
     DetectionType.SECRET: Action.BLOCK,

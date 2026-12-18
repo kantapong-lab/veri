@@ -37,7 +37,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 | `action` | `ALLOW`, `LOG_ONLY`, `MASK`, `BLOCK` | most severe detection action; no detections gives `ALLOW` |
 | `latency_ms` | number | handler time, 3 decimals |
 | `detections` | array | sorted by `span.start`, no overlaps |
-| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT` or `SECRET` |
+| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET` or `PERSON_NAME` |
 | `detections[].confidence` | number | fixed per type |
 | `detections[].span` | object | `{start, end}` in Unicode code points of the original `text`; end exclusive. UTF-16 clients must convert |
 | `detections[].action` | string | per-detection action from the profile table |
@@ -55,7 +55,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 
 | Type | `strict_pdpa` | `monitor` |
 |---|---|---|
-| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT` | MASK | LOG_ONLY |
+| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME` | MASK | LOG_ONLY |
 | `CREDIT_CARD`, `SECRET` | BLOCK | LOG_ONLY |
 
 Under `monitor` the text is never changed, and the top-level `action` is what `strict_pdpa` would return.
@@ -98,3 +98,18 @@ curl -s http://localhost:8000/healthz
 ## Audit log
 
 One JSON line per 200 response, appended to `VERI_AUDIT_LOG_PATH`. Fields include `ts`, `request_id`, `profile`, `action`, `types`, `counts`, `text_len`, `latency_ms`, `privacy_mode`. With Privacy Mode on (default) no raw text, matched values or `mask_map` are written. An audit write failure does not fail the request.
+
+## Thai person names in CPU Docker
+
+The `person-name` Docker target enables the frozen OpenVINO INT8 Thai name detector. It loads and verifies the model and tokenizer at startup. `strict_pdpa` masks a detected name as `[PERSON_NAME_1]`. `monitor` reports the span with `LOG_ONLY`, preserves the input text, and returns the action that the strict profile would take. Existing detection types retain priority in overlapping spans.
+
+From the repository root, export the tokenizer with the same Python environment as the frozen benchmark, then build the name-enabled image.
+
+```powershell
+$env:PYTHONPATH = '.venv/thai-teacher-openvino-deps;.venv/thai-teacher-deps;.venv/thai-student-onnx-export;.venv/thai-ner-onnx-deps;src;scripts'
+.venv/Scripts/python.exe scripts/prepare_person_name_runtime.py
+docker build --target person-name --build-context person_name_model=.venv/person-name-model -t veri:person-name-int8-local .
+docker run --rm -p 127.0.0.1:8000:8000 veri:person-name-int8-local
+```
+
+The default Docker target runs the original regex guard. The model-enabled target packages the OpenVINO graph, weights, and tokenizer from the named build context.

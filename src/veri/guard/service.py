@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from veri.detectors import scan
-from veri.detectors.types import Detection
+from veri.detectors.types import Detection, Detector
 
 from .masking import mask
 from .profiles import TABLES, Action, Profile, most_severe
@@ -24,14 +24,14 @@ class GuardResult:
     mask_map: dict[str, str]
 
 
-def guard(text: str, profile: Profile) -> GuardResult:
+def guard(text: str, profile: Profile, *, person_names: Detector | None = None) -> GuardResult:
     """Screen text under a profile.
 
     The top-level action is what strict_pdpa would do, also under monitor
     (ADR 0001); monitor leaves the text unchanged and marks every detection
     LOG_ONLY. A BLOCK result has empty sanitized text and no mask_map.
     """
-    detections = scan(text)
+    detections = scan(text, person_names=person_names)
     strict = TABLES[Profile.STRICT_PDPA]
     top = most_severe([strict[d.type] for d in detections])
     table = TABLES[profile]

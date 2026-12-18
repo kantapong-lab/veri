@@ -26,6 +26,7 @@ PRIORITY = {
     DetectionType.EMAIL: 3,
     DetectionType.BANK_ACCOUNT: 4,
     DetectionType.PHONE: 5,
+    DetectionType.PERSON_NAME: 6,
 }
 
 
@@ -53,8 +54,9 @@ def merge_overlaps(detections: list[Detection]) -> list[Detection]:
     return [_union(cluster) for cluster in _clusters(detections)]
 
 
-def scan(text: str) -> list[Detection]:
+def scan(text: str, *, person_names: Detector | None = None) -> list[Detection]:
     found: list[Detection] = []
-    for det in DETECTORS:
+    detectors = DETECTORS if person_names is None else (*DETECTORS, person_names)
+    for det in detectors:
         found.extend(det.scan(text))
     return merge_overlaps(drop_public_material(text, found))
