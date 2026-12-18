@@ -1,5 +1,7 @@
 # Phase 3 Thai person-name release v1.0.0
 
+**Status: Phase 3 closed (2026-12-18).**
+
 The versioned bundle contains the frozen selective feed-forward OpenVINO INT8 graph and weights with the original tokenizer. The archive SHA-256 is `8980a3b02f779629bb072c5a9255c654f65971c39e3d66bf72ecc2e8177059c5`. The [bundle manifest](../../.team/releases/thai-name-openvino-int8-1.0.0/manifest.json) and the archive's `SHA256SUMS` record the individual checksums.
 
 | File | SHA-256 |
@@ -25,3 +27,7 @@ docker build --target person-name --build-context "person_name_model=$modelConte
 ## Accepted p95 exception
 
 The Phase 2 CPU Docker benchmark measured **52.28 ms** and **54.56 ms** p95 on short passages, and **433.05 ms** p95 on a 1,948-character passage. All exceeded the original **<25 ms** target. The project user accepted those specific readings for that benchmark. The release verification covered build, startup, and HTTP behavior. Training is on hold. [Phase 2 closure](thai-person-name-pilot.md#phase-2-closure)
+
+## Publication and closure
+
+The v1.0.0 archive and checksum sidecar are available on GitHub Releases. A disposable Python Docker container downloaded the public assets into an empty directory with no mounted files or GitHub credentials. The archive SHA-256 and all three file checksums matched the pinned manifest. Training remains on hold. [GitHub release](https://github.com/kantapong-lab/veri/releases/tag/v1.0.0) · [Download bundle](https://github.com/kantapong-lab/veri/releases/download/v1.0.0/veri-thai-name-openvino-int8-1.0.0.zip) · [Checksum sidecar](https://github.com/kantapong-lab/veri/releases/download/v1.0.0/veri-thai-name-openvino-int8-1.0.0.zip.sha256)
