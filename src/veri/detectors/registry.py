@@ -4,7 +4,9 @@ from __future__ import annotations
 from .bank_account import BankAccountDetector
 from .credit_card import CreditCardDetector
 from .email import EmailDetector
+from .firewall_policy import FirewallPolicyDetector
 from .phone import PhoneDetector
+from .private_ip import PrivateIPDetector
 from .public_key import drop_public_material
 from .secrets import SecretDetector
 from .thai_id import ThaiIdDetector
@@ -17,18 +19,22 @@ DETECTORS: tuple[Detector, ...] = (
     EmailDetector(),
     BankAccountDetector(),
     PhoneDetector(),
+    PrivateIPDetector(),
 )
 
 PRIORITY = {
     DetectionType.SECRET: 0,
     DetectionType.CREDIT_CARD: 1,
     DetectionType.INTERNAL_HOST: 2,
-    DetectionType.THAI_ID: 3,
-    DetectionType.EMAIL: 4,
-    DetectionType.BANK_ACCOUNT: 5,
-    DetectionType.PHONE: 6,
-    DetectionType.PERSON_NAME: 7,
+    DetectionType.PRIVATE_IP: 3,
+    DetectionType.THAI_ID: 4,
+    DetectionType.EMAIL: 5,
+    DetectionType.BANK_ACCOUNT: 6,
+    DetectionType.PHONE: 7,
+    DetectionType.PERSON_NAME: 8,
+    DetectionType.FIREWALL_POLICY: 9,
 }
+_FIREWALL_POLICIES = FirewallPolicyDetector()
 
 
 def _clusters(detections: list[Detection]) -> list[list[Detection]]:
@@ -56,7 +62,8 @@ def merge_overlaps(detections: list[Detection]) -> list[Detection]:
 
 
 def scan(
-    text: str, *, person_names: Detector | None = None, internal_hosts: Detector | None = None
+    text: str, *, person_names: Detector | None = None, internal_hosts: Detector | None = None,
+    firewall_policies: bool = False,
 ) -> list[Detection]:
     found: list[Detection] = []
     for det in DETECTORS:
@@ -64,4 +71,6 @@ def scan(
     for det in (person_names, internal_hosts):
         if det is not None:
             found.extend(det.scan(text))
+    if firewall_policies:
+        found.extend(_FIREWALL_POLICIES.scan(text))
     return merge_overlaps(drop_public_material(text, found))

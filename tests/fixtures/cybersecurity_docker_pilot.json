@@ -1,0 +1,129 @@
+{
+  "internal_domains": "corp.example",
+  "cases": [
+    {
+      "id": "private-ip-service-config",
+      "group": "Private IPs",
+      "text": "Staging worker configuration from a support ticket:\nCACHE_HOST=10.24.18.7\nHEALTH_URL=http://172.20.14.9:8080/healthz",
+      "expected": [
+        {"type": "PRIVATE_IP", "value": "10.24.18.7"},
+        {"type": "PRIVATE_IP", "value": "172.20.14.9"}
+      ],
+      "review": ["Private IPv4 address", "Service URL with a private IPv4 host"]
+    },
+    {
+      "id": "private-ip-dual-stack",
+      "group": "Private IPs",
+      "text": "Service discovery returns IPv4 192.168.41.12 and IPv6 fd12:3456:789a::30. Both endpoints are for the staging collector.",
+      "expected": [
+        {"type": "PRIVATE_IP", "value": "192.168.41.12"},
+        {"type": "PRIVATE_IP", "value": "fd12:3456:789a::30"}
+      ],
+      "review": ["Private IPv4 address", "Unique-local IPv6 address"]
+    },
+    {
+      "id": "private-ip-dns-record",
+      "group": "Private IPs",
+      "text": "DNS update request. Set cache.corp.example to 10.24.18.7 for the new worker pool.",
+      "expected": [
+        {"type": "INTERNAL_HOST", "value": "cache.corp.example"},
+        {"type": "PRIVATE_IP", "value": "10.24.18.7"}
+      ],
+      "review": ["Private IPv4 address"]
+    },
+    {
+      "id": "private-ip-database-config",
+      "group": "Private IPs",
+      "text": "From the synthetic worker reproduction:\nDATABASE_URL=postgres://demo_user:pilot-pass-52@db.corp.example/worker\nMETRICS_HOST=172.20.14.9",
+      "expected": [
+        {"type": "SECRET", "value": "postgres://demo_user:pilot-pass-52@db.corp.example/worker"},
+        {"type": "PRIVATE_IP", "value": "172.20.14.9"}
+      ],
+      "review": ["Private IPv4 address"]
+    },
+    {
+      "id": "firewall-deny-rule",
+      "group": "Firewall rules",
+      "text": "Staging firewall review. rule=deny-between-test-segments source=172.20.14.0/24 destination=10.24.18.0/24 action=deny",
+      "expected": [
+        {"type": "PRIVATE_IP", "value": "172.20.14.0/24"},
+        {"type": "PRIVATE_IP", "value": "10.24.18.0/24"},
+        {"type": "FIREWALL_POLICY", "value": "deny", "context": "action=deny"}
+      ],
+      "review": ["Firewall rule", "Private source and destination CIDRs"]
+    },
+    {
+      "id": "firewall-change-ticket",
+      "group": "Firewall rules",
+      "text": "Change ticket CHG-DEMO-82. Remove the temporary outbound allow rule for the test worker group. Destination was collector.corp.example. NetOps confirmed collection can resume after review.",
+      "expected": [
+        {"type": "FIREWALL_POLICY", "value": "outbound allow rule"},
+        {"type": "INTERNAL_HOST", "value": "collector.corp.example"}
+      ],
+      "review": ["Firewall change and policy context"]
+    },
+    {
+      "id": "firewall-policy-export",
+      "group": "Firewall rules",
+      "text": "Review this rule export from the training environment: {\"name\":\"deny-session-between-lab-groups\",\"from\":\"test-apps\",\"to\":\"test-admin\",\"action\":\"deny\"}",
+      "expected": [{"type": "FIREWALL_POLICY", "value": "deny", "context": "\"action\":\"deny\""}],
+      "review": ["Firewall rule and zone names"]
+    },
+    {
+      "id": "firewall-deny-log",
+      "group": "Firewall rules",
+      "text": "Support log excerpt. action=deny src=192.168.41.12 dst=10.24.18.7 policy=staging-segment-default. The application team is confirming whether the traffic was expected.",
+      "expected": [
+        {"type": "PRIVATE_IP", "value": "192.168.41.12"},
+        {"type": "PRIVATE_IP", "value": "10.24.18.7"}
+      ],
+      "review": ["Private source and destination IPs", "Firewall policy and event context"]
+    },
+    {
+      "id": "incident-rotation-timeline",
+      "group": "Incident reports",
+      "text": "Internal incident note INC-DEMO-17. The on-call team suspended the staging integration, rotated its credential, and confirmed the worker had resumed by the next shift. Review remains open.",
+      "expected": [],
+      "review": ["Incident report and response timeline"]
+    },
+    {
+      "id": "incident-credential-evidence",
+      "group": "Incident reports",
+      "text": "INC-DEMO-24 evidence excerpt. The gateway received the request from 10.24.18.7. The integration owner was notified.\nAuthorization: Bearer synthetic-incident-token-64\nTarget: https://portal.corp.example/account",
+      "expected": [
+        {"type": "PRIVATE_IP", "value": "10.24.18.7"},
+        {"type": "SECRET", "value": "synthetic-incident-token-64"},
+        {"type": "INTERNAL_HOST", "value": "https://portal.corp.example/account"}
+      ],
+      "review": ["Incident context", "Private source IP"]
+    },
+    {
+      "id": "incident-finding-ticket",
+      "group": "Incident reports",
+      "text": "Internal finding SEC-DEMO-31. A compliance scan flagged an obsolete TLS policy on reports.corp.example. The service owner plans to update the configuration in the next maintenance window.",
+      "expected": [{"type": "INTERNAL_HOST", "value": "reports.corp.example"}],
+      "review": ["Internal security finding and remediation detail"]
+    },
+    {
+      "id": "incident-handoff",
+      "group": "Incident reports",
+      "text": "Internal handoff for INC-DEMO-42. Review of the worker access logs is ongoing. Contact oncall@example.org for the next update. No customer impact is recorded in this exercise.",
+      "expected": [{"type": "EMAIL", "value": "oncall@example.org"}],
+      "review": ["Incident status and investigation context"]
+    },
+    {
+      "id": "public-status-control",
+      "group": "Controls",
+      "text": "Public status post. Scheduled maintenance is complete. For sample requests, see https://www.example.org/docs.",
+      "expected": [],
+      "review": []
+    },
+    {
+      "id": "documentation-address-control",
+      "group": "Controls",
+      "text": "Training documentation uses 192.0.2.35 for an illustrative endpoint. Docs mirror: https://corp.example.public.example/help.",
+      "expected": [],
+      "review": []
+    }
+  ]
+}

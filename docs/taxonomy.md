@@ -14,6 +14,8 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 | `SECRET` | critical | Not personal data by itself; an exposed credential enables access to systems that hold personal data (a security-safeguard duty under PDPA s.37) | `AKIA` + 16 characters, `sk-proj-...`, `ghp_...`, `postgres://user:pw@host/db`, private key block | known prefix and length (AWS, OpenAI, Stripe, GitHub), PEM private key block to its `END` line, connection string with user and password. Placeholder API keys (x-runs, repeated-character bodies, `your`, `example`, `dummy`, `changeme`, `test` markers) are not secrets. A connection string is exempt only when its whole password is `password`, `passwd`, `changeme`, `example` or `dummy` (any case); a password that merely contains such a word (`YOUR_PASSWORD`) or repeats one character (`xxxxxxxx`) is a secret. A public key is not itself a secret, but a `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE` or `BANK_ACCOUNT` matches; only `EMAIL` is suppressed, inside a structurally valid SSH public key line | `LOG_ONLY` | `BLOCK` |
 | `PERSON_NAME` | medium | Personal identifier | `สมชาย` | Optional Thai name model with exact text spans | `LOG_ONLY` | `MASK` |
 | `INTERNAL_HOST` | high | May disclose private infrastructure | `https://db.corp.example:8443/admin` | Host equals a name in `VERI_INTERNAL_DOMAINS` or is a subdomain of one | `LOG_ONLY` | `MASK` |
+| `PRIVATE_IP` | high | May disclose private infrastructure | `10.24.18.7`, `172.20.14.0/24`, `fd12:3456:789a::/48` | Valid literal or CIDR entirely within an RFC 1918 private IPv4, IPv4-mapped private, or IPv6 unique-local range | `LOG_ONLY` | `MASK` |
+| `FIREWALL_POLICY` | high | May disclose internal access policy | `rule=staging source=workers destination=build action=deny` | Named JSON or key-value rule with an action and scope, or scoped rule change in a change ticket. Evaluated in `monitor`. | `LOG_ONLY` | `ALLOW` |
 
 `SECRET` also covers credentials in Basic and Bearer authorization headers, cookies, and explicit config assignments. These rules report the credential value span.
 
@@ -29,7 +31,7 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 
 Matches that overlap, directly or through a chain of overlaps, become one detection over the union of their spans, so no matched part stays visible and masking never nests. This applies to every type, including two matches of the same type. Spans that only touch are not merged. An `EMAIL` suppressed inside an SSH public key line is removed before the union.
 
-The union takes the highest-priority type it contains. The order from highest priority is `SECRET`, `CREDIT_CARD`, `INTERNAL_HOST`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`, then `PERSON_NAME`. A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
+The union takes the highest-priority type it contains. The order from highest priority is `SECRET`, `CREDIT_CARD`, `INTERNAL_HOST`, `PRIVATE_IP`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`, `PERSON_NAME`, then `FIREWALL_POLICY`. A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
 
 ## Known limitations (Phase 1)
 

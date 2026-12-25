@@ -15,6 +15,8 @@ class DetectionType(str, Enum):
     SECRET = "SECRET"
     PERSON_NAME = "PERSON_NAME"
     INTERNAL_HOST = "INTERNAL_HOST"
+    PRIVATE_IP = "PRIVATE_IP"
+    FIREWALL_POLICY = "FIREWALL_POLICY"
 
 
 @dataclass(frozen=True)

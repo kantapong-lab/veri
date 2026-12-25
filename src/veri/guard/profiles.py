@@ -29,6 +29,8 @@ STRICT_PDPA_ACTIONS: dict[DetectionType, Action] = {
     DetectionType.CREDIT_CARD: Action.BLOCK,
     DetectionType.SECRET: Action.BLOCK,
     DetectionType.INTERNAL_HOST: Action.MASK,
+    DetectionType.PRIVATE_IP: Action.MASK,
+    DetectionType.FIREWALL_POLICY: Action.ALLOW,
 }
 
 MONITOR_ACTIONS: dict[DetectionType, Action] = {t: Action.LOG_ONLY for t in DetectionType}
