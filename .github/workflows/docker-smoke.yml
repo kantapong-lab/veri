@@ -23,3 +23,6 @@ jobs:
 
       - name: Run the Docker smoke test
         run: python scripts/smoke_docker_guard.py
+
+      - name: Run the AI gateway smoke test
+        run: python scripts/smoke_docker_ai_gateway.py

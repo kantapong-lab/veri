@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How VERI screens text</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f3f6f5;
+      --paper: #ffffff;
+      --ink: #122925;
+      --muted: #4e635e;
+      --line: #d7e2de;
+      --night: #102f2b;
+      --night-muted: #c3dbd3;
+      --mint: #b9efae;
+      --accent: #176952;
+      --soft: #e4f4e9;
+      --mono: Consolas, "SFMono-Regular", "Liberation Mono", monospace;
+      --sans: "Aptos", "Segoe UI Variable", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.55 var(--sans); }
+    a { color: var(--accent); text-underline-offset: 0.2em; }
+    a:hover { text-decoration-thickness: 2px; }
+    :focus-visible { outline: 3px solid #308366; outline-offset: 4px; }
+    code, pre, .mono { font-family: var(--mono); }
+    p { margin: 0 0 0.9rem; }
+    h1, h2, h3 { margin: 0; line-height: 1.12; letter-spacing: -0.035em; }
+    h1 { font-size: clamp(3rem, 7vw, 6.4rem); max-width: 9ch; }
+    h2 { font-size: clamp(1.9rem, 4vw, 3.2rem); }
+    h3 { font-size: 1.08rem; letter-spacing: -0.015em; }
+    .wrap { width: min(100% - 3rem, 72rem); margin-inline: auto; }
+    .skip { position: absolute; left: 1rem; top: -5rem; padding: .5rem 1rem; background: var(--paper); z-index: 5; }
+    .skip:focus { top: .5rem; }
+    .topbar { background: var(--paper); border-bottom: 1px solid var(--line); }
+    .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+    .brand { display: inline-flex; align-items: center; gap: .6rem; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .06em; }
+    .brand-mark { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: .45rem; background: var(--night); color: var(--mint); letter-spacing: 0; }
+    nav { display: flex; gap: clamp(.7rem, 3vw, 1.8rem); flex-wrap: wrap; }
+    nav a { color: var(--muted); font-size: .9rem; font-weight: 650; text-decoration: none; }
+    nav a:hover { color: var(--ink); text-decoration: underline; }
+    .hero { background: radial-gradient(ellipse at 95% 5%, #205044 0, transparent 55%), var(--night); color: var(--paper); }
+    .hero .wrap { display: grid; grid-template-columns: 1.06fr 1fr; gap: clamp(1.75rem, 5vw, 5rem); align-items: end; padding-block: clamp(3rem, 7vw, 6rem); }
+    .hero h1 { color: #f7fbf8; }
+    .hero .lead { margin: 1.4rem 0 0; max-width: 34rem; color: var(--night-muted); font-size: 1.08rem; }
+    .hero-nav { margin-top: 1.5rem; }
+    .button { display: inline-flex; align-items: center; gap: .55rem; padding: .65rem .9rem; background: var(--mint); color: var(--night); border-radius: .45rem; font-weight: 720; text-decoration: none; }
+    .button:hover { background: #d2f7ca; }
+    .entry { padding: 0; margin: 0; list-style: none; border-top: 1px solid #669387; }
+    .entry li { display: grid; grid-template-columns: 1fr; gap: .35rem; padding-block: 1.15rem; border-bottom: 1px solid #669387; }
+    .entry code { width: fit-content; max-width: 100%; color: var(--mint); font-size: clamp(.75rem, 1.6vw, .94rem); overflow-wrap: anywhere; }
+    .entry p { margin: .15rem 0 0; color: var(--night-muted); font-size: .93rem; }
+    .section { padding-block: clamp(2.8rem, 6vw, 5rem); border-bottom: 1px solid var(--line); }
+    .section-intro { color: var(--muted); margin: .8rem 0 1.6rem; max-width: 53rem; }
+    .paths { display: grid; gap: .75rem; }
+    .path { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); gap: .55rem; align-items: stretch; }
+    .step { padding: 1.1rem; border-radius: .55rem; background: var(--paper); border: 1px solid var(--line); min-width: 0; }
+    .step strong { display: block; margin-bottom: .3rem; }
+    .step > code { display: block; color: var(--accent); font-size: .82rem; overflow-wrap: anywhere; }
+    .step p { margin: .45rem 0 0; color: var(--muted); font-size: .9rem; }
+    .step.scan { background: var(--soft); border-color: #c0ddcb; }
+    .arrow { align-self: center; color: var(--accent); font: 1.25rem var(--mono); }
+    .profiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; margin-top: 1rem; }
+    .profile-note { padding: .95rem 1.1rem; border-top: 2px solid #79a793; }
+    .profile-note p { margin: .35rem 0 0; color: var(--muted); font-size: .92rem; }
+    .lab { border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; background: var(--paper); box-shadow: 0 12px 32px #102f2b0a; }
+    .lab-controls { display: grid; grid-template-columns: minmax(13rem, 1.2fr) minmax(15rem, 1fr); gap: 1.25rem; align-items: start; padding: 1.25rem; border-bottom: 1px solid var(--line); }
+    label, legend { font-weight: 650; }
+    .field-label, legend { display: block; margin-bottom: .4rem; font-size: .88rem; }
+    fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+    select { width: 100%; padding: .65rem .75rem; border: 1px solid #a3bbb1; border-radius: .4rem; color: var(--ink); background: var(--paper); font: inherit; }
+    .switch { display: flex; width: fit-content; max-width: 100%; padding: .22rem; border: 1px solid #a3bbb1; border-radius: .5rem; background: var(--page); }
+    .switch label { position: relative; font: 650 .85rem/1.3 var(--mono); }
+    .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; }
+    .switch span { display: block; padding: .52rem .68rem; border-radius: .3rem; }
+    .switch input:checked + span { color: var(--paper); background: var(--night); }
+    .switch input:focus-visible + span { outline: 2px solid #308366; outline-offset: 2px; }
+    .options { display: flex; flex-wrap: wrap; gap: .45rem 1.25rem; grid-column: 1 / -1; }
+    .options label { display: flex; gap: .45rem; align-items: center; font-size: .85rem; font-weight: 570; color: var(--muted); }
+    .options input { margin: 0; accent-color: var(--accent); width: 1rem; height: 1rem; }
+    .lab-note { padding: .85rem 1.25rem; margin: 0; font-size: .9rem; color: var(--muted); border-bottom: 1px solid var(--line); }
+    .lab-output { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: #132f2b; color: #edf8ef; }
+    .code-panel { min-width: 0; }
+    .code-panel + .code-panel { border-left: 1px solid #4a6860; }
+    .code-title { min-height: 3rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem 1.25rem; border-bottom: 1px solid #4a6860; color: #bcd6cb; font-weight: 650; font-size: .84rem; }
+    .code-panel pre { padding: 1rem 1.25rem; margin: 0; min-height: 14rem; font-size: .83rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .action { display: inline-block; font: 700 .72rem/1.2 var(--mono); border-radius: .3rem; padding: .27rem .42rem; }
+    .action[data-action="ALLOW"] { background: #dbf2df; color: #21522e; }
+    .action[data-action="MASK"] { background: #e1eaff; color: #1e427e; }
+    .action[data-action="BLOCK"] { background: #ffe1dc; color: #812c23; }
+    .action[data-action="LOG_ONLY"] { background: #f2ead8; color: #604613; }
+    .catalog { width: 100%; border-collapse: collapse; background: var(--paper); }
+    .table-wrap { border: 1px solid var(--line); border-radius: .55rem; overflow: auto; }
+    .catalog th, .catalog td { padding: .85rem .95rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .catalog thead { background: var(--night); color: var(--paper); font-size: .84rem; }
+    .catalog tbody + tbody { border-top: 1px solid var(--line); }
+    .catalog .category { background: #e8f0ed; color: var(--ink); font-size: .88rem; }
+    .catalog td { font-size: .9rem; color: var(--muted); }
+    .catalog td:last-child { white-space: nowrap; }
+    .catalog th code { font-size: .77rem; overflow-wrap: anywhere; }
+    .catalog tbody:last-child tr:last-child > * { border-bottom: 0; }
+    .example-link { font-family: inherit; font-size: .8rem; padding: 0; border: 0; background: none; color: var(--accent); text-decoration: underline; text-underline-offset: .16em; }
+    .table-foot { color: var(--muted); font-size: .9rem; margin-top: .8rem; }
+    .runtime { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .runtime article { background: var(--paper); border: 1px solid var(--line); border-radius: .55rem; padding: 1.2rem; min-width: 0; }
+    .runtime p { margin: .65rem 0 0; color: var(--muted); font-size: .92rem; }
+    .runtime code { font-size: .83em; overflow-wrap: anywhere; }
+    .commands { padding: 1rem 1.2rem; margin-top: 1rem; border-radius: .55rem; background: var(--night); color: #edf8ef; }
+    .commands h3 { margin-bottom: .7rem; }
+    .commands pre { margin: 0; color: #d7f2db; font-size: .84rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .commands pre + h3 { margin-top: 1rem; }
+    footer { padding-block: 1.5rem 2rem; color: var(--muted); font-size: .88rem; }
+    footer a + a { margin-left: 1rem; }
+    @media (max-width: 760px) {
+      .hero .wrap, .runtime { grid-template-columns: 1fr; }
+      .hero h1 { max-width: 12ch; }
+      .lab-controls { grid-template-columns: 1fr; gap: .85rem; }
+      .wrap { width: min(100% - 2rem, 72rem); }
+      .step { padding: .8rem; }
+    }
+    @media (max-width: 550px) {
+      .topbar .wrap { align-items: start; flex-direction: column; gap: .4rem; padding-block: .75rem; }
+      .path { grid-template-columns: 1fr; gap: .35rem; }
+      .arrow { justify-self: center; transform: rotate(90deg); }
+      .profiles, .lab-output { grid-template-columns: 1fr; }
+      .code-panel + .code-panel { border-left: 0; border-top: 1px solid #4a6860; }
+      .code-panel pre { min-height: 0; }
+      .catalog th, .catalog td { padding: .65rem .5rem; }
+      .catalog { min-width: 39rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      body, .hero { background: white; color: black; }
+      .hero h1, .hero .lead, .entry p, .entry code { color: black; }
+      .hero .wrap { padding-block: 1rem; }
+      nav, .hero-nav, .example-link { display: none; }
+      .section { padding-block: 1rem; }
+      .catalog thead, .lab-output, .commands { background: white; color: black; }
+      .code-title, .commands pre { color: black; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span> VERI</a>
+      <nav aria-label="Page sections">
+        <a href="#flow">Flow</a>
+        <a href="#examples">Examples</a>
+        <a href="#features">Features</a>
+        <a href="#setup">Setup</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap">
+        <div>
+          <h1 id="title">How VERI screens text</h1>
+          <p class="lead">Follow a text request through the guard API or the AI gateway. Try the two profiles and see what happens to personal data, credentials, and internal security details.</p>
+          <div class="hero-nav"><a class="button" href="#examples">Compare profiles <span aria-hidden="true">↓</span></a></div>
+        </div>
+        <ul class="entry" aria-label="VERI API entry points">
+          <li><h3>Guard API</h3><code>POST /v1/guard/input</code><p>Send text and choose <code>strict_pdpa</code> or <code>monitor</code>.</p></li>
+          <li><h3>AI gateway</h3><code>POST /v1/chat/completions</code><p>Route a company AI client through VERI for automatic monitor scans.</p></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="wrap">
+        <h2>Request flow</h2>
+        <p class="section-intro">Both entry points use the same detectors. The guard API returns a decision to the caller. The AI gateway uses monitor mode and forwards the request to the configured provider.</p>
+        <div class="paths">
+          <div class="path" role="group" aria-label="Guard API flow">
+            <div class="step"><strong>App submits text</strong><code>/v1/guard/input</code><p>The caller supplies <code>text</code> and a profile.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step scan"><strong>VERI detects spans</strong><code>type · span · action</code><p>The selected profile determines the API response.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step"><strong>App applies its policy</strong><code>ALLOW · MASK · BLOCK</code><p>Under strict policy, forward only <code>sanitized_text</code> for allowed or masked requests.</p></div>
+          </div>
+          <div class="path" role="group" aria-label="AI gateway flow">
+            <div class="step"><strong>AI client submits messages</strong><code>/v1/chat/completions</code><p>Point the managed client at VERI’s <code>/v1</code> base URL.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step scan"><strong>VERI scans and audits</strong><code>monitor · LOG_ONLY</code><p>The audit records detection metadata before forwarding.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step"><strong>Provider receives the prompt</strong><code>VERI_AI_UPSTREAM_URL</code><p>The original message content is sent even when the audit action is <code>BLOCK</code>.</p></div>
+          </div>
+        </div>
+        <div class="profiles">
+          <div class="profile-note"><strong><code>strict_pdpa</code></strong><p><code>ALLOW</code> preserves the input. <code>MASK</code> replaces detected spans. <code>BLOCK</code> returns an empty string.</p></div>
+          <div class="profile-note"><strong><code>monitor</code></strong><p>Preserves the input and marks detections <code>LOG_ONLY</code>. The top-level action shows what strict mode would do.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <div class="wrap">
+        <h2>Try an example</h2>
+        <p class="section-intro">Pick a synthetic input and switch profiles to see the expected response. This page uses built-in examples and makes no API calls.</p>
+        <div class="lab">
+          <div class="lab-controls">
+            <div>
+              <label class="field-label" for="example">Example input</label>
+              <select id="example">
+                <optgroup label="Personal and financial data">
+                  <option value="thai-id">Thai national ID</option>
+                  <option value="phone">Thai phone number</option>
+                  <option value="email">Email address</option>
+                  <option value="person-name">Thai person name</option>
+                  <option value="bank">Bank account number</option>
+                  <option value="card">Credit card number</option>
+                </optgroup>
+                <optgroup label="Cybersecurity">
+                  <option value="secret">Bearer credential</option>
+                  <option value="host">Internal URL</option>
+                  <option value="ip">Private IPs and CIDRs</option>
+                  <option value="firewall">Firewall rule export</option>
+                  <option value="finding">Internal security ticket</option>
+                  <option value="mixed" selected>Credential and internal URL</option>
+                </optgroup>
+                <option value="public">Public URL</option>
+              </select>
+            </div>
+            <fieldset>
+              <legend>Profile</legend>
+              <div class="switch">
+                <label><input type="radio" name="profile" value="strict_pdpa" checked><span>strict_pdpa</span></label>
+                <label><input type="radio" name="profile" value="monitor"><span>monitor</span></label>
+              </div>
+            </fieldset>
+            <div class="options">
+              <label><input id="domains" type="checkbox" checked><span>Configure <code>corp.example</code></span></label>
+              <label><input id="name-model" type="checkbox"><span>Enable the Thai name model example</span></label>
+            </div>
+          </div>
+          <p class="lab-note" id="example-note">A credential and an internal URL occur in the same request.</p>
+          <div class="lab-output">
+            <div class="code-panel">
+              <div class="code-title"><span>Guard request</span><code>JSON</code></div>
+              <pre id="request-output">Select an example to show its request.</pre>
+            </div>
+            <div class="code-panel">
+              <div class="code-title"><span>Response excerpt</span><span id="action" class="action" data-action="BLOCK" role="status">BLOCK</span></div>
+              <pre id="response-output">Select a profile to show its response.</pre>
+            </div>
+          </div>
+          <noscript><p class="lab-note">The feature reference below lists each detection and its profile behavior.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="wrap">
+        <h2>All 11 detection types</h2>
+        <p class="section-intro">Found items in <code>monitor</code> are reported as <code>LOG_ONLY</code>. The last column shows the behavior of the strict profile.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Detection types and behaviors">
+          <table class="catalog">
+            <thead><tr><th scope="col">Detection</th><th scope="col">What it covers</th><th scope="col">Strict behavior</th><th scope="col">Example</th></tr></thead>
+            <tbody>
+              <tr><th colspan="4" class="category" scope="rowgroup">Personal and financial data</th></tr>
+              <tr><th scope="row"><code>THAI_ID</code></th><td>Thai national ID numbers with a valid checksum.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="thai-id">Try it</button></td></tr>
+              <tr><th scope="row"><code>PHONE</code></th><td>Supported Thai phone number formats.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="phone">Try it</button></td></tr>
+              <tr><th scope="row"><code>EMAIL</code></th><td>Email addresses in submitted text.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="email">Try it</button></td></tr>
+              <tr><th scope="row"><code>PERSON_NAME</code></th><td>Thai person names when the optional model is loaded.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="person-name">Try it</button></td></tr>
+              <tr><th scope="row"><code>BANK_ACCOUNT</code></th><td>Supported account numbers near bank or account context.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="bank">Try it</button></td></tr>
+              <tr><th scope="row"><code>CREDIT_CARD</code></th><td>Supported card numbers with a valid Luhn checksum.</td><td><span class="action" data-action="BLOCK">BLOCK</span></td><td><button class="example-link" type="button" data-example="card">Try it</button></td></tr>
+            </tbody>
+            <tbody>
+              <tr><th colspan="4" class="category" scope="rowgroup">Cybersecurity</th></tr>
+              <tr><th scope="row"><code>SECRET</code></th><td>API keys, passwords, authorization credentials, session cookies, private key blocks, and supported credential-bearing connection strings.</td><td><span class="action" data-action="BLOCK">BLOCK</span></td><td><button class="example-link" type="button" data-example="secret">Try it</button></td></tr>
+              <tr><th scope="row"><code>INTERNAL_HOST</code></th><td>Configured domains and subdomains in hostnames, URLs, or SCP-style remotes.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="host">Try it</button></td></tr>
+              <tr><th scope="row"><code>PRIVATE_IP</code></th><td>Private IPv4, unique-local IPv6, and supported private CIDRs. Works with the internal domain list unset.</td><td><span class="action" data-action="MASK">MASK</span></td><td><button class="example-link" type="button" data-example="ip">Try it</button></td></tr>
+              <tr><th scope="row"><code>FIREWALL_POLICY</code></th><td>Scoped rule exports and change tickets. An ordinary deny log can still yield IP findings.</td><td>Monitor only</td><td><button class="example-link" type="button" data-example="firewall">Try it</button></td></tr>
+              <tr><th scope="row"><code>SECURITY_FINDING</code></th><td>Reported scanner or ticket findings tied to a configured internal hostname or private IP.</td><td>Monitor only</td><td><button class="example-link" type="button" data-example="finding">Try it</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-foot">A detected credential or credit card takes precedence over masking. For a strict <code>MASK</code> response, keep <code>mask_map</code> with the trusted caller because it contains original values.</p>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <div class="wrap">
+        <h2>Configuration and deployment</h2>
+        <p class="section-intro">Route the managed apps you want to cover through VERI. The examples above show how text is handled once it reaches the service.</p>
+        <div class="runtime">
+          <article><h3>Internal domains</h3><p>Set <code>VERI_INTERNAL_DOMAINS</code> to a comma-separated list at startup. With <code>corp.example</code>, <code>db.corp.example</code> matches. <code>corp.example.public.example</code> is outside that domain.</p></article>
+          <article><h3>Thai name model</h3><p>Use the Docker <code>person-name</code> target with the frozen model and tokenizer bundle. The walkthrough illustrates a successful match when the model is enabled.</p></article>
+          <article><h3>AI gateway</h3><p>Set <code>VERI_AI_UPSTREAM_URL</code> to your approved provider’s full Chat Completions endpoint. The current gateway supports non-streaming, text-only chat.</p></article>
+          <article><h3>Audit and health</h3><p>Match <code>X-Request-ID</code> to the audit event. Default audit entries contain actions, types, and counts instead of raw prompts. <code>GET /healthz</code> checks audit storage availability.</p></article>
+        </div>
+        <div class="commands">
+          <h3>Run locally</h3>
+          <pre><code>docker build --target guard -t veri:local .
+docker run --rm -p 127.0.0.1:8000:8000 -e VERI_INTERNAL_DOMAINS=corp.example veri:local</code></pre>
+          <h3>Run with the AI gateway</h3>
+          <pre><code>docker run --rm -p 127.0.0.1:8000:8000 -e VERI_INTERNAL_DOMAINS=corp.example -e VERI_AI_UPSTREAM_URL=https://ai.example.org/v1/chat/completions veri:local</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap" aria-label="Page navigation">
+    <a href="#main">Back to top</a>
+    <a href="#examples">Compare profiles</a>
+  </footer>
+
+  <script id="example-data" type="application/json">
+{
+  "thai-id": {
+    "text": "Thai national ID: 1-1001-00012-34-2",
+    "note": "A valid Thai national ID is masked in strict mode.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "THAI_ID",
+              "action": "MASK",
+              "span": {
+                "start": 18,
+                "end": 35
+              }
+            }
+          ],
+          "sanitized_text": "Thai national ID: [THAI_ID_1]",
+          "mask_map": {
+            "[THAI_ID_1]": "1-1001-00012-34-2"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "THAI_ID",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 18,
+                "end": 35
+              }
+            }
+          ],
+          "sanitized_text": "Thai national ID: 1-1001-00012-34-2",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "phone": {
+    "text": "โทร 081-234-5678",
+    "note": "The detector reports the phone number span and leaves the surrounding text intact.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PHONE",
+              "action": "MASK",
+              "span": {
+                "start": 4,
+                "end": 16
+              }
+            }
+          ],
+          "sanitized_text": "โทร [PHONE_1]",
+          "mask_map": {
+            "[PHONE_1]": "081-234-5678"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PHONE",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 4,
+                "end": 16
+              }
+            }
+          ],
+          "sanitized_text": "โทร 081-234-5678",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "email": {
+    "text": "Contact help@example.org",
+    "note": "The email address has its own mask placeholder.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "EMAIL",
+              "action": "MASK",
+              "span": {
+                "start": 8,
+                "end": 24
+              }
+            }
+          ],
+          "sanitized_text": "Contact [EMAIL_1]",
+          "mask_map": {
+            "[EMAIL_1]": "help@example.org"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "EMAIL",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 8,
+                "end": 24
+              }
+            }
+          ],
+          "sanitized_text": "Contact help@example.org",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "person-name": {
+    "text": "ชื่อลูกค้า สมชาย ใจดี",
+    "note": "Enable the model option to see an illustrative successful Thai name match.",
+    "setting": "name-model",
+    "responses": {
+      "off": {
+        "strict_pdpa": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "ชื่อลูกค้า สมชาย ใจดี",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "ชื่อลูกค้า สมชาย ใจดี",
+          "mask_map": {}
+        }
+      },
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PERSON_NAME",
+              "action": "MASK",
+              "span": {
+                "start": 11,
+                "end": 21
+              }
+            }
+          ],
+          "sanitized_text": "ชื่อลูกค้า [PERSON_NAME_1]",
+          "mask_map": {
+            "[PERSON_NAME_1]": "สมชาย ใจดี"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PERSON_NAME",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 11,
+                "end": 21
+              }
+            }
+          ],
+          "sanitized_text": "ชื่อลูกค้า สมชาย ใจดี",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "bank": {
+    "text": "บัญชี 1234567890",
+    "note": "The Thai account cue gives the number the context required for a bank account match.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "BANK_ACCOUNT",
+              "action": "MASK",
+              "span": {
+                "start": 6,
+                "end": 16
+              }
+            }
+          ],
+          "sanitized_text": "บัญชี [BANK_ACCOUNT_1]",
+          "mask_map": {
+            "[BANK_ACCOUNT_1]": "1234567890"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "BANK_ACCOUNT",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 6,
+                "end": 16
+              }
+            }
+          ],
+          "sanitized_text": "บัญชี 1234567890",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "card": {
+    "text": "Card 4111 1111 1111 1111",
+    "note": "This synthetic card number passes the card validation rule and blocks the prompt in strict mode.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "CREDIT_CARD",
+              "action": "BLOCK",
+              "span": {
+                "start": 5,
+                "end": 24
+              }
+            }
+          ],
+          "sanitized_text": "",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "CREDIT_CARD",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 5,
+                "end": 24
+              }
+            }
+          ],
+          "sanitized_text": "Card 4111 1111 1111 1111",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "secret": {
+    "text": "Authorization: Bearer synthetic-demo-token-47",
+    "note": "The credential value is detected as SECRET. Strict mode blocks the whole prompt.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "BLOCK",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            }
+          ],
+          "sanitized_text": "",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            }
+          ],
+          "sanitized_text": "Authorization: Bearer synthetic-demo-token-47",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "host": {
+    "text": "Check https://db.corp.example:8443/admin",
+    "note": "With corp.example configured, the match spans the entire internal URL, including its port and path.",
+    "setting": "domains",
+    "responses": {
+      "off": {
+        "strict_pdpa": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "Check https://db.corp.example:8443/admin",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "Check https://db.corp.example:8443/admin",
+          "mask_map": {}
+        }
+      },
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "INTERNAL_HOST",
+              "action": "MASK",
+              "span": {
+                "start": 6,
+                "end": 40
+              }
+            }
+          ],
+          "sanitized_text": "Check [INTERNAL_HOST_1]",
+          "mask_map": {
+            "[INTERNAL_HOST_1]": "https://db.corp.example:8443/admin"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "INTERNAL_HOST",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 6,
+                "end": 40
+              }
+            }
+          ],
+          "sanitized_text": "Check https://db.corp.example:8443/admin",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "ip": {
+    "text": "source=172.20.14.0/24 destination=fd12:3456:789a::/48",
+    "note": "Each private CIDR, including its prefix length, becomes one placeholder in strict mode.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PRIVATE_IP",
+              "action": "MASK",
+              "span": {
+                "start": 7,
+                "end": 21
+              }
+            },
+            {
+              "type": "PRIVATE_IP",
+              "action": "MASK",
+              "span": {
+                "start": 34,
+                "end": 53
+              }
+            }
+          ],
+          "sanitized_text": "source=[PRIVATE_IP_1] destination=[PRIVATE_IP_2]",
+          "mask_map": {
+            "[PRIVATE_IP_1]": "172.20.14.0/24",
+            "[PRIVATE_IP_2]": "fd12:3456:789a::/48"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "PRIVATE_IP",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 7,
+                "end": 21
+              }
+            },
+            {
+              "type": "PRIVATE_IP",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 34,
+                "end": 53
+              }
+            }
+          ],
+          "sanitized_text": "source=172.20.14.0/24 destination=fd12:3456:789a::/48",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "firewall": {
+    "text": "rule=staging source=workers destination=build action=deny",
+    "note": "Monitor reports the rule action. The policy-only finding leaves the top-level action at ALLOW.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "rule=staging source=workers destination=build action=deny",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "ALLOW",
+          "detections": [
+            {
+              "type": "FIREWALL_POLICY",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 53,
+                "end": 57
+              }
+            }
+          ],
+          "sanitized_text": "rule=staging source=workers destination=build action=deny",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "finding": {
+    "text": "Security ticket SEC-42: obsolete TLS policy on reports.corp.example.",
+    "note": "Monitor flags the reported TLS issue when the asset matches the configured domain. The hostname can be masked under strict mode.",
+    "setting": "domains",
+    "responses": {
+      "off": {
+        "strict_pdpa": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "Security ticket SEC-42: obsolete TLS policy on reports.corp.example.",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "Security ticket SEC-42: obsolete TLS policy on reports.corp.example.",
+          "mask_map": {}
+        }
+      },
+      "on": {
+        "strict_pdpa": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "INTERNAL_HOST",
+              "action": "MASK",
+              "span": {
+                "start": 47,
+                "end": 67
+              }
+            }
+          ],
+          "sanitized_text": "Security ticket SEC-42: obsolete TLS policy on [INTERNAL_HOST_1].",
+          "mask_map": {
+            "[INTERNAL_HOST_1]": "reports.corp.example"
+          }
+        },
+        "monitor": {
+          "action": "MASK",
+          "detections": [
+            {
+              "type": "SECURITY_FINDING",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 24,
+                "end": 43
+              }
+            },
+            {
+              "type": "INTERNAL_HOST",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 47,
+                "end": 67
+              }
+            }
+          ],
+          "sanitized_text": "Security ticket SEC-42: obsolete TLS policy on reports.corp.example.",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "mixed": {
+    "text": "Authorization: Bearer synthetic-demo-token-47\nCheck https://db.corp.example:8443/admin",
+    "note": "The secret takes precedence in strict mode. Monitor reports both findings when the domain is configured and preserves the prompt.",
+    "setting": "domains",
+    "responses": {
+      "off": {
+        "strict_pdpa": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "BLOCK",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            }
+          ],
+          "sanitized_text": "",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            }
+          ],
+          "sanitized_text": "Authorization: Bearer synthetic-demo-token-47\nCheck https://db.corp.example:8443/admin",
+          "mask_map": {}
+        }
+      },
+      "on": {
+        "strict_pdpa": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "BLOCK",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            },
+            {
+              "type": "INTERNAL_HOST",
+              "action": "MASK",
+              "span": {
+                "start": 52,
+                "end": 86
+              }
+            }
+          ],
+          "sanitized_text": "",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "BLOCK",
+          "detections": [
+            {
+              "type": "SECRET",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 22,
+                "end": 45
+              }
+            },
+            {
+              "type": "INTERNAL_HOST",
+              "action": "LOG_ONLY",
+              "span": {
+                "start": 52,
+                "end": 86
+              }
+            }
+          ],
+          "sanitized_text": "Authorization: Bearer synthetic-demo-token-47\nCheck https://db.corp.example:8443/admin",
+          "mask_map": {}
+        }
+      }
+    }
+  },
+  "public": {
+    "text": "See https://www.example.org/docs",
+    "note": "This public URL is outside the configured internal domain list.",
+    "setting": null,
+    "responses": {
+      "on": {
+        "strict_pdpa": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "See https://www.example.org/docs",
+          "mask_map": {}
+        },
+        "monitor": {
+          "action": "ALLOW",
+          "detections": [],
+          "sanitized_text": "See https://www.example.org/docs",
+          "mask_map": {}
+        }
+      }
+    }
+  }
+}
+</script>
+  <script>
+    const records = JSON.parse(document.getElementById('example-data').textContent);
+    const select = document.getElementById('example');
+    const domains = document.getElementById('domains');
+    const nameModel = document.getElementById('name-model');
+    const action = document.getElementById('action');
+    const note = document.getElementById('example-note');
+    const requestOutput = document.getElementById('request-output');
+    const responseOutput = document.getElementById('response-output');
+
+    function renderExample() {
+      const record = records[select.value];
+      const profile = document.querySelector('input[name="profile"]:checked').value;
+      const variant = record.setting === 'domains' ? domains.checked
+        : record.setting === 'name-model' ? nameModel.checked : true;
+      const result = record.responses[variant ? 'on' : 'off'][profile];
+      action.textContent = result.action;
+      action.dataset.action = result.action;
+      note.textContent = record.note;
+      requestOutput.textContent = JSON.stringify({text: record.text, profile}, null, 2);
+      responseOutput.textContent = JSON.stringify(result, null, 2);
+    }
+
+    document.querySelector('.lab-controls').addEventListener('change', renderExample);
+    for (const button of document.querySelectorAll('[data-example]')) {
+      button.setAttribute('aria-label', `Try ${button.closest('tr').querySelector('code').textContent}`);
+      button.addEventListener('click', () => {
+        select.value = button.dataset.example;
+        if (records[select.value].setting === 'domains') domains.checked = true;
+        if (records[select.value].setting === 'name-model') nameModel.checked = true;
+        renderExample();
+        document.getElementById('examples').scrollIntoView();
+        select.focus({preventScroll: true});
+      });
+    }
+    renderExample();
+  </script>
+</body>
+</html>

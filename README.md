@@ -36,6 +36,20 @@ VERI masks private IPv4 and unique-local IPv6 addresses and CIDR ranges as `PRIV
 
 Forward `sanitized_text` to downstream services and keep the reversible `mask_map` with the trusted caller.
 
+## Route company AI prompts through VERI
+
+Open the [VERI feature walkthrough](docs/veri-feature-walkthrough.html) in a browser to explore the guard and gateway flows and compare both profiles on synthetic examples.
+
+Set `VERI_AI_UPSTREAM_URL` to the full Chat Completions endpoint of your approved AI provider, for example `https://ai.example.org/v1/chat/completions`. Point your company AI client at VERI's `/v1` base URL. The opt-in `/v1/chat/completions` route scans text messages in `monitor`, writes the existing metadata-only audit event, then forwards the original message content and the client's `Authorization` header to the configured provider. The audit action is the decision `strict_pdpa` would make. The provider still receives the original prompt.
+
+This gateway supports buffered, text-only Chat Completions with string messages or text content blocks. It returns a validation error for streaming, tools, images, and other unsupported request fields. Put the service behind your company authentication and rate-limiting gateway before deploying it. [Gateway API and setup](docs/api/ai-gateway.md)
+
+Run one Docker test with a local mock provider:
+
+```powershell
+python scripts/smoke_docker_ai_gateway.py
+```
+
 ## Enable Thai person-name detection
 
 Download the frozen [v1.0.0 model bundle](https://github.com/kantapong-lab/veri/releases/tag/v1.0.0) and follow the [checksum and Docker build instructions](docs/plan/thai-name-int8-release.md#clean-cpu-docker-verification) for the `person-name` target. That image adds `PERSON_NAME` detections. The default Docker image runs the regex detectors.
