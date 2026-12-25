@@ -36,7 +36,7 @@ def guard(
     """
     detections = scan(
         text, person_names=person_names, internal_hosts=internal_hosts,
-        firewall_policies=profile is Profile.MONITOR,
+        monitor_findings=profile is Profile.MONITOR,
     )
     strict = TABLES[Profile.STRICT_PDPA]
     top = most_severe([strict[d.type] for d in detections])

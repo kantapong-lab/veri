@@ -9,6 +9,7 @@ from .phone import PhoneDetector
 from .private_ip import PrivateIPDetector
 from .public_key import drop_public_material
 from .secrets import SecretDetector
+from .security_finding import SecurityFindingDetector
 from .thai_id import ThaiIdDetector
 from .types import Detection, DetectionType, Detector
 
@@ -33,8 +34,10 @@ PRIORITY = {
     DetectionType.PHONE: 7,
     DetectionType.PERSON_NAME: 8,
     DetectionType.FIREWALL_POLICY: 9,
+    DetectionType.SECURITY_FINDING: 10,
 }
 _FIREWALL_POLICIES = FirewallPolicyDetector()
+_SECURITY_FINDINGS = SecurityFindingDetector()
 
 
 def _clusters(detections: list[Detection]) -> list[list[Detection]]:
@@ -63,7 +66,7 @@ def merge_overlaps(detections: list[Detection]) -> list[Detection]:
 
 def scan(
     text: str, *, person_names: Detector | None = None, internal_hosts: Detector | None = None,
-    firewall_policies: bool = False,
+    monitor_findings: bool = False,
 ) -> list[Detection]:
     found: list[Detection] = []
     for det in DETECTORS:
@@ -71,6 +74,7 @@ def scan(
     for det in (person_names, internal_hosts):
         if det is not None:
             found.extend(det.scan(text))
-    if firewall_policies:
+    if monitor_findings:
         found.extend(_FIREWALL_POLICIES.scan(text))
+        found.extend(_SECURITY_FINDINGS.scan(text, found))
     return merge_overlaps(drop_public_material(text, found))

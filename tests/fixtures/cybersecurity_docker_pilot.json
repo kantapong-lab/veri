@@ -101,7 +101,10 @@
       "id": "incident-finding-ticket",
       "group": "Incident reports",
       "text": "Internal finding SEC-DEMO-31. A compliance scan flagged an obsolete TLS policy on reports.corp.example. The service owner plans to update the configuration in the next maintenance window.",
-      "expected": [{"type": "INTERNAL_HOST", "value": "reports.corp.example"}],
+      "expected": [
+        {"type": "SECURITY_FINDING", "value": "obsolete TLS policy", "requires_internal_domains": true},
+        {"type": "INTERNAL_HOST", "value": "reports.corp.example"}
+      ],
       "review": ["Internal security finding and remediation detail"]
     },
     {

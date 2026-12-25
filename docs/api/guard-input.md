@@ -37,7 +37,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 | `action` | `ALLOW`, `LOG_ONLY`, `MASK`, `BLOCK` | Most severe action under `strict_pdpa`. Monitor-only findings leave it unchanged. |
 | `latency_ms` | number | handler time, 3 decimals |
 | `detections` | array | sorted by `span.start`, no overlaps |
-| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`, `PERSON_NAME`, `INTERNAL_HOST`, `PRIVATE_IP` or `FIREWALL_POLICY` |
+| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`, `PERSON_NAME`, `INTERNAL_HOST`, `PRIVATE_IP`, `FIREWALL_POLICY` or `SECURITY_FINDING` |
 | `detections[].confidence` | number | fixed per type |
 | `detections[].span` | object | `{start, end}` in Unicode code points of the original `text`; end exclusive. UTF-16 clients must convert |
 | `detections[].action` | string | per-detection action from the profile table |
@@ -57,7 +57,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 |---|---|---|
 | `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME`, `INTERNAL_HOST`, `PRIVATE_IP` | MASK | LOG_ONLY |
 | `CREDIT_CARD`, `SECRET` | BLOCK | LOG_ONLY |
-| `FIREWALL_POLICY` | ALLOW | LOG_ONLY |
+| `FIREWALL_POLICY`, `SECURITY_FINDING` | ALLOW | LOG_ONLY |
 
 Under `monitor` the text is never changed, and the top-level `action` is what `strict_pdpa` would return.
 
@@ -68,6 +68,7 @@ Under `monitor` the text is never changed, and the top-level `action` is what `s
 - `INTERNAL_HOST` covers standalone names, hostnames in SCP-style remotes, and URLs whose host matches the list. A URL match includes its path, query and fragment. If the same span contains a detected secret, the block action wins.
 - `PRIVATE_IP` covers IPv4 literals and CIDRs within the RFC 1918 private ranges, IPv6 unique-local literals and CIDRs within `fc00::/7`, and IPv4-mapped forms of the private IPv4 ranges. An address inside a URL is masked by its literal span. This detector runs even when `VERI_INTERNAL_DOMAINS` is unset.
 - `FIREWALL_POLICY` is emitted only in `monitor`. It reports the action in a named rule export with source or destination scope, or the rule action in a change ticket with traffic or zone context. Supported exports are JSON objects and single-line key-value rules. Ordinary deny logs can still produce existing findings such as `PRIVATE_IP`.
+- `SECURITY_FINDING` is emitted only in `monitor`. It reports finding titles in scanner records with a labeled internal asset, and common security issue phrases tied to an internal asset in a scanner report or security ticket. Asset matching uses the existing `INTERNAL_HOST` and `PRIVATE_IP` detectors. Public advisories and standalone CVE references pass the finding rule.
 
 ### Placeholders
 

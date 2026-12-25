@@ -20,6 +20,7 @@ STRICT_ACTIONS = {
     "PRIVATE_IP": "MASK",
     "EMAIL": "MASK",
     "FIREWALL_POLICY": "ALLOW",
+    "SECURITY_FINDING": "ALLOW",
 }
 INTERNAL_URL = "https://db.corp.example:8443/admin?view=status#summary"
 INTERNAL_LINE = f"Check {INTERNAL_URL}"
@@ -35,6 +36,7 @@ class Finding:
     type: str
     value: str
     context: str | None = None
+    requires_internal_domains: bool = False
 
 
 @dataclass(frozen=True)
@@ -60,6 +62,12 @@ CASES = (
     ),
     Case("internal-url", INTERNAL_LINE, (INTERNAL_FINDING,)),
     Case("internal-public-lookalike", THREE_URLS, (INTERNAL_FINDING,)),
+    Case(
+        "scanner-finding-private-ip",
+        '{"scanner":"demo","asset":"10.24.18.7","finding":"Expired TLS certificate"}',
+        (Finding("PRIVATE_IP", "10.24.18.7"), Finding("SECURITY_FINDING", "Expired TLS certificate")),
+    ),
+    Case("public-advisory", "Public advisory: CVE-2025-81234. See https://www.example.org/advisories.", ()),
 )
 
 
@@ -97,7 +105,7 @@ def check_case(base_url: str, case: Case, profile: str, domains_set: bool) -> No
     monitor = profile == "monitor"
     spans = []
     for finding in case.findings:
-        if finding.type == "INTERNAL_HOST" and not domains_set:
+        if not domains_set and (finding.type == "INTERNAL_HOST" or finding.requires_internal_domains):
             continue
         strict_action = STRICT_ACTIONS[finding.type]
         if not monitor and strict_action == "ALLOW":
