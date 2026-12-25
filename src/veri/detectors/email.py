@@ -20,7 +20,8 @@ _LOOKBACK = 200
 CONFIDENCE = 0.95
 
 
-def _is_scp_remote(text: str, end: int) -> bool:
+def is_scp_remote(text: str, end: int) -> bool:
+    """Check for an SCP remote path starting just after the hostname."""
     return _SCP_PATH.match(text, end) is not None
 
 
@@ -38,5 +39,5 @@ class EmailDetector:
         return [
             Detection(self.type, m.start(), m.end(), CONFIDENCE)
             for m in _RE.finditer(text)
-            if not _is_scp_remote(text, m.end()) and not _is_url_userinfo(text, m.start())
+            if not is_scp_remote(text, m.end()) and not _is_url_userinfo(text, m.start())
         ]

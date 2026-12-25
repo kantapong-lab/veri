@@ -1,6 +1,6 @@
-# VERI threat taxonomy (Phase 1, Layer 1 regex detectors)
+# VERI threat taxonomy
 
-Scope: six types found by `veri.detectors`. Names, addresses, plates, organizations (NER), passport, PromptPay, JWT/Bearer heuristics, generic `api_key=` assignments and zero-width or homoglyph obfuscation are not detected in Phase 1.
+The guard detects Thai personal and financial data, secrets, and configured internal infrastructure identifiers. The Thai person-name model is optional. Bare JWTs without a credential field or a supported authorization scheme are outside the contextual credential detector's coverage.
 
 Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-architecture.md` and the modules under `src/veri/detectors/`, actions in ADR 0001 (`docs/adr/0001-phase1-mvp-scope-and-profile-actions.md`). All examples are fake.
 
@@ -12,6 +12,10 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 | `CREDIT_CARD` | high | Financial data; personal data when tied to a holder; PCI DSS also applies to card numbers outside PDPA | `4111 1111 1111 1111` | 13-19 digits, single space or `-` between groups, every group but the last 3 or more digits, Luhn checksum. A number starting with `0` (Arabic or Thai digit) is never a card, at any length. A 13-digit number that passes the Thai ID checksum is never a card (it is `THAI_ID`); one that fails it is judged by the same card conditions as 14-19 digits | `LOG_ONLY` | `BLOCK` |
 | `BANK_ACCOUNT` | high | Financial data that identifies an account holder (s.6 personal data) | `บัญชี 123-4-56789-0` | 10-12 digits (contiguous or grouped 3-1-5-1, 3-3-4, 4-4-4 and similar with one separator kind) with account context within 60 characters before or 40 after (paragraph breaks cut the window): strong keywords (`บัญชี`, `บช.`, `ธนาคาร`, `account`, `acct`, `a/c`, `บ/ช` and misspellings such as `acount`, `accnt`, `เลขที่บัญช`) or weak ones (bank names and short names including `ธกส` and upper-case `BAY`, transfer verbs `โอน`, `ชำระ`, `ยอดเข้า`, `พร้อมเพย์`). A closer parcel, order, ticket, receipt, invoice, reference-number, HN or phone cue wins, except that a cue after the number is ignored when an account cue leads into it on the same line. A strong cue must lead into the number (same line, within 30 characters, no digit, phone, contact or reference cue between) for: phone-shaped numbers (otherwise `PHONE`), other groupings of 2-4 groups of 3-9 digits, and a 4-4-4 run inside a longer chain of 4-digit blocks. A number after `+`, or stuck to two capital letters that are not an account keyword, is not an account. Span is the number only | `LOG_ONLY` | `MASK` |
 | `SECRET` | critical | Not personal data by itself; an exposed credential enables access to systems that hold personal data (a security-safeguard duty under PDPA s.37) | `AKIA` + 16 characters, `sk-proj-...`, `ghp_...`, `postgres://user:pw@host/db`, private key block | known prefix and length (AWS, OpenAI, Stripe, GitHub), PEM private key block to its `END` line, connection string with user and password. Placeholder API keys (x-runs, repeated-character bodies, `your`, `example`, `dummy`, `changeme`, `test` markers) are not secrets. A connection string is exempt only when its whole password is `password`, `passwd`, `changeme`, `example` or `dummy` (any case); a password that merely contains such a word (`YOUR_PASSWORD`) or repeats one character (`xxxxxxxx`) is a secret. A public key is not itself a secret, but a `PUBLIC KEY` block or SSH key never suppresses `SECRET`, `CREDIT_CARD`, `THAI_ID`, `PHONE` or `BANK_ACCOUNT` matches; only `EMAIL` is suppressed, inside a structurally valid SSH public key line | `LOG_ONLY` | `BLOCK` |
+| `PERSON_NAME` | medium | Personal identifier | `สมชาย` | Optional Thai name model with exact text spans | `LOG_ONLY` | `MASK` |
+| `INTERNAL_HOST` | high | May disclose private infrastructure | `https://db.corp.example:8443/admin` | Host equals a name in `VERI_INTERNAL_DOMAINS` or is a subdomain of one | `LOG_ONLY` | `MASK` |
+
+`SECRET` also covers credentials in Basic and Bearer authorization headers, cookies, and explicit config assignments. These rules report the credential value span.
 
 ## Actions
 
@@ -25,7 +29,7 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 
 Matches that overlap, directly or through a chain of overlaps, become one detection over the union of their spans, so no matched part stays visible and masking never nests. This applies to every type, including two matches of the same type. Spans that only touch are not merged. An `EMAIL` suppressed inside an SSH public key line is removed before the union.
 
-The union takes the highest-priority type it contains: `SECRET`, `CREDIT_CARD`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE` (highest first). A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
+The union takes the highest-priority type it contains. The order from highest priority is `SECRET`, `CREDIT_CARD`, `INTERNAL_HOST`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`, then `PERSON_NAME`. A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
 
 ## Known limitations (Phase 1)
 

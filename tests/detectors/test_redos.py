@@ -4,6 +4,7 @@ import time
 import pytest
 
 from veri.detectors import scan
+from veri.detectors.internal_hosts import InternalHostDetector
 from veri.detectors.public_key import public_key_spans
 from veri.detectors.registry import DETECTORS
 
@@ -20,6 +21,8 @@ ADVERSARIAL = {
     "email_near_miss": "a" * 60 + "@" + "b." * 2000,
     "domain_labels": "x@" + "a." * 3000 + "1",
     "key_prefix": "sk-" + "a" * 5000,
+    "credential_field_near_miss": "api-" * 1800 + "key",
+    "unterminated_credential_quote": 'password="' + "\\x" * 4000,
     "aws_prefix": "AKIA" * 1500,
     "pem_begin": "-----BEGIN PRIVATE KEY-----" * 200,
     "pem_end_near": "-----BEGIN PRIVATE KEY-----\n" + "-----END PRIVATE KEY-" * 300,
@@ -59,7 +62,9 @@ def test_public_key_filter_fast(name):
 
 
 @pytest.mark.parametrize("name", sorted(ADVERSARIAL))
-@pytest.mark.parametrize("detector", DETECTORS, ids=lambda d: d.type.value)
+@pytest.mark.parametrize(
+    "detector", (*DETECTORS, InternalHostDetector(("corp.example",))), ids=lambda d: d.type.value
+)
 def test_detector_fast(detector, name):
     text = ADVERSARIAL[name]
     start = time.perf_counter()

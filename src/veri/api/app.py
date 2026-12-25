@@ -8,6 +8,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from veri.detectors.internal_hosts import InternalHostDetector
+
 from .audit import AuditLog
 from .config import Config
 from .routes import error_response, router
@@ -69,6 +71,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.person_names = None
+    app.state.internal_hosts = InternalHostDetector(config.internal_domains)
     app.state.config = config
     app.state.audit = AuditLog(config.audit_log_path, config.privacy_mode)
     app.add_middleware(RequestContextMiddleware, max_body_bytes=config.max_body_bytes)

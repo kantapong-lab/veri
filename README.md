@@ -26,6 +26,14 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/guard/input -Conten
 
 The request returns `MASK` and `Contact [EMAIL_1]`. In `strict_pdpa` mode, VERI masks supported personal data and blocks detected cards and secrets. In `monitor` mode, VERI preserves the original text and marks detections as `LOG_ONLY`. The top-level action still shows what the strict profile would do. Masking responses include a `mask_map` with the original matched values. [API reference](docs/api/guard-input.md)
 
+## Screen credentials and internal URLs
+
+VERI detects credentials in pasted Basic and Bearer authorization headers, cookie headers, and config fields such as `DB_PASSWORD`, `API_KEY`, and `refresh_token`. These are reported as `SECRET` and blocked by `strict_pdpa`.
+
+Set `VERI_INTERNAL_DOMAINS` to a comma-separated list of internal DNS names at startup. For example, add `-e VERI_INTERNAL_DOMAINS=corp.example,svc.cluster.local` to `docker run`. Each entry matches the configured name and its subdomains. With this setting, `https://db.corp.example:8443/admin` becomes `[INTERNAL_HOST_1]` under `strict_pdpa`. Internal host masking is disabled by default.
+
+Forward `sanitized_text` to downstream services and keep the reversible `mask_map` with the trusted caller.
+
 ## Enable Thai person-name detection
 
 Download the frozen [v1.0.0 model bundle](https://github.com/kantapong-lab/veri/releases/tag/v1.0.0) and follow the [checksum and Docker build instructions](docs/plan/thai-name-int8-release.md#clean-cpu-docker-verification) for the `person-name` target. That image adds `PERSON_NAME` detections. The default Docker image runs the regex detectors.
@@ -33,6 +41,14 @@ Download the frozen [v1.0.0 model bundle](https://github.com/kantapong-lab/veri/
 The frozen model achieved **91.03% exact-span F1** and **91.67% recall** on 96 approved blind rows, with **3 false alarms among 48 hard negatives**. The CPU Docker benchmark exceeded the original **<25 ms** p95 target. The measured latency and accepted exception are recorded in the [release notes](docs/plan/thai-name-int8-release.md#accepted-p95-exception).
 
 ## Run tests
+
+With Docker running, run the cybersecurity smoke test from the repository root:
+
+```powershell
+python scripts/smoke_docker_guard.py
+```
+
+The script builds the guard image and checks the synthetic credential and URL prompts plus the 15 [config and support snippets](tests/fixtures/cybersecurity_monitor_review.json). It runs both profiles with `VERI_INTERNAL_DOMAINS` set to `corp.example` and unset. It checks HTTP status, detection types and spans, actions, sanitized text, and mask maps, then removes the temporary containers.
 
 With Python 3.11+ and `uv` installed, run the API, guard, and detector tests.
 
