@@ -34,6 +34,8 @@ class AuditLog:
         result: GuardResult,
         text_len: int,
         latency_ms: float,
+        *,
+        source: str | None = None,
     ) -> None:
         counts = Counter(g.detection.type.value for g in result.detections)
         now = datetime.now(timezone.utc)
@@ -48,6 +50,8 @@ class AuditLog:
             "latency_ms": latency_ms,
             "privacy_mode": self._privacy_mode,
         }
+        if source is not None:
+            event["source"] = source
         if not self._privacy_mode:
             event["spans"] = [
                 {

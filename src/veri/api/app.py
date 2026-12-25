@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from veri.detectors.internal_hosts import InternalHostDetector
 
+from .ai_gateway import create_gateway_router
 from .audit import AuditLog
 from .config import Config
 from .routes import error_response, router
@@ -107,6 +108,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     app.include_router(router)
+    if config.ai_upstream_url is not None:
+        app.include_router(create_gateway_router(config.ai_upstream_url))
     return app
 
 

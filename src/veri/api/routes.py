@@ -7,6 +7,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from veri.guard import guard
+from veri.guard.profiles import Profile
 
 from .schemas import DetectionOut, GuardRequest, GuardResponse, Span
 
@@ -30,12 +31,11 @@ def error_response(
     )
 
 
-@router.post("/v1/guard/input", response_model=GuardResponse)
-def guard_input(body: GuardRequest, request: Request):
+def scan_request(text: str, profile: Profile, request: Request, *, source: str | None = None):
     started = time.perf_counter()
     request_id: str = request.state.request_id
     config = request.app.state.config
-    if len(body.text) > config.max_text_chars:
+    if len(text) > config.max_text_chars:
         return error_response(
             413, "payload_too_large", "Text exceeds the size limit", request_id
         )
@@ -43,7 +43,7 @@ def guard_input(body: GuardRequest, request: Request):
     if person_names is None and config.person_name_model_dir is not None:
         return error_response(503, "model_unavailable", "Person-name model unavailable", request_id)
     result = guard(
-        body.text, body.profile, person_names=person_names,
+        text, profile, person_names=person_names,
         internal_hosts=request.app.state.internal_hosts,
     )
     detections = [
@@ -65,9 +65,14 @@ def guard_input(body: GuardRequest, request: Request):
         mask_map=result.mask_map,
     )
     request.app.state.audit.record(
-        request_id, body.profile.value, result, len(body.text), latency_ms
+        request_id, profile.value, result, len(text), latency_ms, source=source
     )
     return response
+
+
+@router.post("/v1/guard/input", response_model=GuardResponse)
+def guard_input(body: GuardRequest, request: Request):
+    return scan_request(body.text, body.profile, request)
 
 
 @router.get("/healthz")

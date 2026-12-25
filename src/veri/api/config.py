@@ -17,6 +17,7 @@ class Config:
     privacy_mode: bool = True
     person_name_model_dir: str | None = None
     internal_domains: tuple[str, ...] = ()
+    ai_upstream_url: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Config":
@@ -31,4 +32,5 @@ class Config:
             internal_domains=tuple(
                 domain for domain in e.get("VERI_INTERNAL_DOMAINS", "").split(",") if domain.strip()
             ),
+            ai_upstream_url=e.get("VERI_AI_UPSTREAM_URL") or None,
         )
