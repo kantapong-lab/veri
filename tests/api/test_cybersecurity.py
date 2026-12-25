@@ -112,3 +112,18 @@ def test_internal_masking_is_opt_in(make_client):
 def test_invalid_domain_fails_on_app_creation():
     with pytest.raises(ValueError, match="VERI_INTERNAL_DOMAINS"):
         create_app(Config(internal_domains=("https://corp.example",)))
+
+
+def test_private_ips_are_detected_without_an_internal_domain_list(client):
+    text = "Target http://172.20.14.9:8080/healthz and prefix fd12:3456:789a::/48"
+    result = client.post("/v1/guard/input", json={"text": text}).json()
+    assert result["action"] == "MASK"
+    assert result["sanitized_text"] == "Target http://[PRIVATE_IP_1]:8080/healthz and prefix [PRIVATE_IP_2]"
+    assert result["mask_map"] == {"[PRIVATE_IP_1]": "172.20.14.9", "[PRIVATE_IP_2]": "fd12:3456:789a::/48"}
+    assert [d["type"] for d in result["detections"]] == ["PRIVATE_IP", "PRIVATE_IP"]
+
+    result = client.post("/v1/guard/input", json={"text": text, "profile": "monitor"}).json()
+    assert result["action"] == "MASK"
+    assert result["sanitized_text"] == text
+    assert result["mask_map"] == {}
+    assert [(d["type"], d["action"]) for d in result["detections"]] == [("PRIVATE_IP", "LOG_ONLY")] * 2

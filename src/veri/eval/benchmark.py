@@ -25,7 +25,10 @@ SHORT_BELOW = 300
 LONG_FROM = 1500
 _ID = re.compile(r"^[bh]-\d{4}$")
 _TYPES = {t.value for t in DetectionType}
-OPTIONAL_TYPES = {DetectionType.PERSON_NAME.value, DetectionType.INTERNAL_HOST.value}
+# The legacy benchmark has no required label counts for these types.
+OPTIONAL_TYPES = {
+    DetectionType.PERSON_NAME.value, DetectionType.INTERNAL_HOST.value, DetectionType.PRIVATE_IP.value,
+}
 
 EXPECTED_ROWS = 500
 MIN_SPANS_PER_TYPE = 30

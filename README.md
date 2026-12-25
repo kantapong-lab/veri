@@ -26,11 +26,13 @@ Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/v1/guard/input -Conten
 
 The request returns `MASK` and `Contact [EMAIL_1]`. In `strict_pdpa` mode, VERI masks supported personal data and blocks detected cards and secrets. In `monitor` mode, VERI preserves the original text and marks detections as `LOG_ONLY`. The top-level action still shows what the strict profile would do. Masking responses include a `mask_map` with the original matched values. [API reference](docs/api/guard-input.md)
 
-## Screen credentials and internal URLs
+## Screen credentials and private infrastructure
 
 VERI detects credentials in pasted Basic and Bearer authorization headers, cookie headers, and config fields such as `DB_PASSWORD`, `API_KEY`, and `refresh_token`. These are reported as `SECRET` and blocked by `strict_pdpa`.
 
 Set `VERI_INTERNAL_DOMAINS` to a comma-separated list of internal DNS names at startup. For example, add `-e VERI_INTERNAL_DOMAINS=corp.example,svc.cluster.local` to `docker run`. Each entry matches the configured name and its subdomains. With this setting, `https://db.corp.example:8443/admin` becomes `[INTERNAL_HOST_1]` under `strict_pdpa`. Internal host masking is disabled by default.
+
+VERI masks private IPv4 and unique-local IPv6 addresses and CIDR ranges as `PRIVATE_IP` under `strict_pdpa`. Private IP detection runs independently of the internal domain list.
 
 Forward `sanitized_text` to downstream services and keep the reversible `mask_map` with the trusted caller.
 

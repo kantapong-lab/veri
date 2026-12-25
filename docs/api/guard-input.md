@@ -37,7 +37,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 | `action` | `ALLOW`, `LOG_ONLY`, `MASK`, `BLOCK` | most severe detection action; no detections gives `ALLOW` |
 | `latency_ms` | number | handler time, 3 decimals |
 | `detections` | array | sorted by `span.start`, no overlaps |
-| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`, `PERSON_NAME` or `INTERNAL_HOST` |
+| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`, `PERSON_NAME`, `INTERNAL_HOST` or `PRIVATE_IP` |
 | `detections[].confidence` | number | fixed per type |
 | `detections[].span` | object | `{start, end}` in Unicode code points of the original `text`; end exclusive. UTF-16 clients must convert |
 | `detections[].action` | string | per-detection action from the profile table |
@@ -55,7 +55,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 
 | Type | `strict_pdpa` | `monitor` |
 |---|---|---|
-| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME`, `INTERNAL_HOST` | MASK | LOG_ONLY |
+| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME`, `INTERNAL_HOST`, `PRIVATE_IP` | MASK | LOG_ONLY |
 | `CREDIT_CARD`, `SECRET` | BLOCK | LOG_ONLY |
 
 Under `monitor` the text is never changed, and the top-level `action` is what `strict_pdpa` would return.
@@ -65,6 +65,7 @@ Under `monitor` the text is never changed, and the top-level `action` is what `s
 - `SECRET` covers pasted Basic or Bearer `Authorization` and `Proxy-Authorization` values, `Cookie` values, the first cookie value in `Set-Cookie`, and common password, API-key, client-secret, and token assignments. Assignments support `=` and `:` with quoted or unquoted scalar values, indented YAML block scalars, and adjacent Kubernetes `env` list fields `name` and `value`. The contextual detector skips empty values, placeholders such as `[REDACTED]`, simple environment-variable references such as `${API_KEY}`, `pagination.token` fields, and `theme` cookies with the values `dark`, `light`, `system`, or `auto`.
 - `VERI_INTERNAL_DOMAINS` is read at startup. Entries are comma-separated ASCII DNS names, including punycode when needed. Matching is case-insensitive and uses whole DNS labels. For `corp.example`, `db.corp.example` matches and `corp.example.public.example` does not. An empty list disables the detector. Invalid entries fail startup.
 - `INTERNAL_HOST` covers standalone names, hostnames in SCP-style remotes, and URLs whose host matches the list. A URL match includes its path, query and fragment. If the same span contains a detected secret, the block action wins.
+- `PRIVATE_IP` covers IPv4 literals and CIDRs within the RFC 1918 private ranges, IPv6 unique-local literals and CIDRs within `fc00::/7`, and IPv4-mapped forms of the private IPv4 ranges. An address inside a URL is masked by its literal span. This detector runs even when `VERI_INTERNAL_DOMAINS` is unset.
 
 ### Placeholders
 
