@@ -28,6 +28,7 @@ _TYPES = {t.value for t in DetectionType}
 # The legacy benchmark has no required label counts for these types.
 OPTIONAL_TYPES = {
     DetectionType.PERSON_NAME.value, DetectionType.INTERNAL_HOST.value, DetectionType.PRIVATE_IP.value,
+    DetectionType.FIREWALL_POLICY.value,
 }
 
 EXPECTED_ROWS = 500

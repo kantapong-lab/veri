@@ -50,7 +50,7 @@ With Docker running, run the cybersecurity smoke test from the repository root:
 python scripts/smoke_docker_guard.py
 ```
 
-The script builds the guard image and checks the synthetic credential and URL prompts plus the 15 [config and support snippets](tests/fixtures/cybersecurity_monitor_review.json). It runs both profiles with `VERI_INTERNAL_DOMAINS` set to `corp.example` and unset. It checks HTTP status, detection types and spans, actions, sanitized text, and mask maps, then removes the temporary containers.
+The script builds the guard image once and runs 164 requests. It covers the original synthetic credential and URL prompts, 15 [config and support snippets](tests/fixtures/cybersecurity_monitor_review.json), and 14 [private IP, firewall, and incident pilot snippets](tests/fixtures/cybersecurity_docker_pilot.json). It runs both profiles with `VERI_INTERNAL_DOMAINS` set to `corp.example` and unset. It checks HTTP status, detection types and spans, actions, sanitized text, and mask maps, then removes the temporary containers.
 
 With Python 3.11+ and `uv` installed, run the API, guard, and detector tests.
 

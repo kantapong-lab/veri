@@ -12,6 +12,15 @@ REVIEW = json.loads(
         encoding="utf-8"
     )
 )
+FIREWALL_PILOT = {
+    case["id"]: case["text"]
+    for case in json.loads(
+        (Path(__file__).resolve().parents[1] / "fixtures" / "cybersecurity_docker_pilot.json").read_text(
+            encoding="utf-8"
+        )
+    )["cases"]
+    if case["group"] == "Firewall rules"
+}
 
 
 @pytest.mark.parametrize("case", REVIEW["cases"], ids=lambda case: case["id"])
@@ -127,3 +136,35 @@ def test_private_ips_are_detected_without_an_internal_domain_list(client):
     assert result["sanitized_text"] == text
     assert result["mask_map"] == {}
     assert [(d["type"], d["action"]) for d in result["detections"]] == [("PRIVATE_IP", "LOG_ONLY")] * 2
+
+
+@pytest.mark.parametrize(
+    ("text", "policy_span", "top_action"),
+    [
+        (FIREWALL_PILOT["firewall-policy-export"], "deny", "ALLOW"),
+        (FIREWALL_PILOT["firewall-deny-rule"], "deny", "MASK"),
+        (FIREWALL_PILOT["firewall-change-ticket"], "outbound allow rule", "MASK"),
+        (FIREWALL_PILOT["firewall-deny-log"], None, "MASK"),
+        ("CHG-DEMO-61: allow traffic from staging to build-workers.", "allow", "ALLOW"),
+        ('{"timestamp":"09:42","rule":"egress","source":"staging","action":"deny"}', None, "ALLOW"),
+        ("Change request: update the firewall rule after the review.", None, "ALLOW"),
+    ],
+)
+def test_firewall_policy_findings_only_appear_in_monitor(make_client, text, policy_span, top_action):
+    client = make_client(internal_domains=("corp.example",))
+    strict = client.post("/v1/guard/input", json={"text": text, "profile": "strict_pdpa"}).json()
+    response = client.post("/v1/guard/input", json={"text": text, "profile": "monitor"})
+    assert response.status_code == 200
+    monitor = response.json()
+    assert monitor["action"] == strict["action"] == top_action
+    assert monitor["sanitized_text"] == text
+    assert monitor["mask_map"] == {}
+    assert all(d["action"] == "LOG_ONLY" for d in monitor["detections"])
+    assert all(d["type"] != "FIREWALL_POLICY" for d in strict["detections"])
+
+    findings = [d for d in monitor["detections"] if d["type"] == "FIREWALL_POLICY"]
+    spans = [text[d["span"]["start"]:d["span"]["end"]] for d in findings]
+    assert spans == ([] if policy_span is None else [policy_span])
+    strict_spans = [(d["type"], d["span"]) for d in strict["detections"]]
+    monitor_spans = [(d["type"], d["span"]) for d in monitor["detections"] if d["type"] != "FIREWALL_POLICY"]
+    assert monitor_spans == strict_spans

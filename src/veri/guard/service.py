@@ -34,7 +34,10 @@ def guard(
     (ADR 0001); monitor leaves the text unchanged and marks every detection
     LOG_ONLY. A BLOCK result has empty sanitized text and no mask_map.
     """
-    detections = scan(text, person_names=person_names, internal_hosts=internal_hosts)
+    detections = scan(
+        text, person_names=person_names, internal_hosts=internal_hosts,
+        firewall_policies=profile is Profile.MONITOR,
+    )
     strict = TABLES[Profile.STRICT_PDPA]
     top = most_severe([strict[d.type] for d in detections])
     table = TABLES[profile]

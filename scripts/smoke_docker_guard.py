@@ -5,14 +5,22 @@ import json
 import subprocess
 import time
 import uuid
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-REVIEW_FIXTURE = ROOT / "tests" / "fixtures" / "cybersecurity_monitor_review.json"
+FIXTURES = ROOT / "tests" / "fixtures"
 IMAGE = "veri:docker-smoke"
 DOMAIN = "corp.example"
+STRICT_ACTIONS = {
+    "SECRET": "BLOCK",
+    "INTERNAL_HOST": "MASK",
+    "PRIVATE_IP": "MASK",
+    "EMAIL": "MASK",
+    "FIREWALL_POLICY": "ALLOW",
+}
 INTERNAL_URL = "https://db.corp.example:8443/admin?view=status#summary"
 INTERNAL_LINE = f"Check {INTERNAL_URL}"
 THREE_URLS = (
@@ -23,49 +31,46 @@ THREE_URLS = (
 
 
 @dataclass(frozen=True)
+class Finding:
+    type: str
+    value: str
+    context: str | None = None
+
+
+@dataclass(frozen=True)
 class Case:
     name: str
     text: str
-    secret: str | None = None
-    internal_url: str | None = None
+    findings: tuple[Finding, ...]
 
 
 CREDENTIALS = (
-    Case("bearer", "Authorization: Bearer synthetic-smoke-token-47", "synthetic-smoke-token-47"),
-    Case("basic", "Authorization: Basic c21va2U6c3ludGhldGljLTQ3", "c21va2U6c3ludGhldGljLTQ3"),
-    Case("cookie", "Cookie: session_id=synthetic-session-47", "synthetic-session-47"),
-    Case("config-password", 'DB_PASSWORD="synthetic sample 42!"', "synthetic sample 42!"),
-    Case("api-key", "X-API-Key: synthetic-api-key-47", "synthetic-api-key-47"),
+    Case("bearer", "Authorization: Bearer synthetic-smoke-token-47", (Finding("SECRET", "synthetic-smoke-token-47"),)),
+    Case("basic", "Authorization: Basic c21va2U6c3ludGhldGljLTQ3", (Finding("SECRET", "c21va2U6c3ludGhldGljLTQ3"),)),
+    Case("cookie", "Cookie: session_id=synthetic-session-47", (Finding("SECRET", "synthetic-session-47"),)),
+    Case("config-password", 'DB_PASSWORD="synthetic sample 42!"', (Finding("SECRET", "synthetic sample 42!"),)),
+    Case("api-key", "X-API-Key: synthetic-api-key-47", (Finding("SECRET", "synthetic-api-key-47"),)),
 )
+INTERNAL_FINDING = Finding("INTERNAL_HOST", INTERNAL_URL)
 CASES = (
     *CREDENTIALS,
     *(
-        Case(f"{case.name}+internal-url", f"{case.text}\n{INTERNAL_LINE}", case.secret, INTERNAL_URL)
+        Case(f"{case.name}+internal-url", f"{case.text}\n{INTERNAL_LINE}", (*case.findings, INTERNAL_FINDING))
         for case in CREDENTIALS
     ),
-    Case("internal-url", INTERNAL_LINE, internal_url=INTERNAL_URL),
-    Case("internal-public-lookalike", THREE_URLS, internal_url=INTERNAL_URL),
+    Case("internal-url", INTERNAL_LINE, (INTERNAL_FINDING,)),
+    Case("internal-public-lookalike", THREE_URLS, (INTERNAL_FINDING,)),
 )
 
 
-def load_review_cases() -> tuple[Case, ...]:
-    fixture = json.loads(REVIEW_FIXTURE.read_text(encoding="utf-8"))
+def load_cases(path: Path) -> tuple[Case, ...]:
+    fixture = json.loads(path.read_text(encoding="utf-8"))
     if fixture["internal_domains"] != DOMAIN:
-        raise ValueError(f"{REVIEW_FIXTURE.name} must use the smoke test domain {DOMAIN}")
-
-    cases = []
-    for row in fixture["cases"]:
-        labels = {}
-        for label in row["expected"]:
-            kind = label["type"]
-            value = label["value"]
-            if kind not in {"SECRET", "INTERNAL_HOST"} or kind in labels:
-                raise ValueError(f"{row['id']}: unsupported or repeated expected detection {kind}")
-            if not value or row["text"].count(value) != 1:
-                raise ValueError(f"{row['id']}: expected {kind} value must occur exactly once")
-            labels[kind] = value
-        cases.append(Case(row["id"], row["text"], labels.get("SECRET"), labels.get("INTERNAL_HOST")))
-    return tuple(cases)
+        raise ValueError(f"{path.name} must use the smoke test domain {DOMAIN}")
+    return tuple(
+        Case(row["id"], row["text"], tuple(Finding(**label) for label in row["expected"]))
+        for row in fixture["cases"]
+    )
 
 
 def docker(*args: str, capture: bool = False) -> str:
@@ -90,35 +95,47 @@ def wait_for_health(base_url: str) -> None:
 
 def check_case(base_url: str, case: Case, profile: str, domains_set: bool) -> None:
     monitor = profile == "monitor"
-    internal_url = case.internal_url if domains_set else None
-    detections = []
-    for kind, value, action in (
-        ("SECRET", case.secret, "BLOCK"),
-        ("INTERNAL_HOST", internal_url, "MASK"),
-    ):
-        if value is not None:
-            start = case.text.index(value)
-            detections.append({
-                "type": kind,
-                "action": "LOG_ONLY" if monitor else action,
-                "span": {"start": start, "end": start + len(value)},
-            })
-    detections.sort(key=lambda detection: detection["span"]["start"])
+    spans = []
+    for finding in case.findings:
+        if finding.type == "INTERNAL_HOST" and not domains_set:
+            continue
+        strict_action = STRICT_ACTIONS[finding.type]
+        if not monitor and strict_action == "ALLOW":
+            continue
+        context = finding.context or finding.value
+        if not finding.value or case.text.count(context) != 1 or context.count(finding.value) != 1:
+            raise ValueError(f"{case.name}: ambiguous expected span for {finding}")
+        start = case.text.index(context) + context.index(finding.value)
+        spans.append((start, start + len(finding.value), finding.type, strict_action))
+    spans.sort()
+    detections = [
+        {"type": kind, "action": "LOG_ONLY" if monitor else action, "span": {"start": start, "end": end}}
+        for start, end, kind, action in spans
+    ]
 
+    strict_actions = {span[3] for span in spans}
     action = "ALLOW"
-    if case.secret is not None:
+    if "BLOCK" in strict_actions:
         action = "BLOCK"
-    elif internal_url is not None:
+    elif "MASK" in strict_actions:
         action = "MASK"
 
     sanitized_text = case.text
     mask_map = {}
     if not monitor and action == "BLOCK":
         sanitized_text = ""
-    elif not monitor and internal_url is not None:
-        placeholder = "[INTERNAL_HOST_1]"
-        sanitized_text = case.text.replace(internal_url, placeholder, 1)
-        mask_map[placeholder] = internal_url
+    elif not monitor and action == "MASK":
+        numbered = Counter()
+        pieces = []
+        cursor = 0
+        for start, end, kind, _ in spans:
+            numbered[kind] += 1
+            placeholder = f"[{kind}_{numbered[kind]}]"
+            pieces.extend((case.text[cursor:start], placeholder))
+            mask_map[placeholder] = case.text[start:end]
+            cursor = end
+        pieces.append(case.text[cursor:])
+        sanitized_text = "".join(pieces)
 
     request = Request(
         f"{base_url}/v1/guard/input",
@@ -178,12 +195,13 @@ def run_container(cases: tuple[Case, ...], domains_set: bool) -> None:
 
 
 def main() -> None:
-    review_cases = load_review_cases()
-    cases = (*CASES, *review_cases)
+    review_cases = load_cases(FIXTURES / "cybersecurity_monitor_review.json")
+    pilot_cases = load_cases(FIXTURES / "cybersecurity_docker_pilot.json")
+    cases = (*CASES, *review_cases, *pilot_cases)
     docker("build", "--target", "guard", "--tag", IMAGE, ".")
     for domains_set in (True, False):
         run_container(cases, domains_set)
-    print(f"PASS  {4 * len(cases)} guard requests, including {4 * len(review_cases)} from the review fixture")
+    print(f"PASS  {4 * len(cases)} guard requests, including {4 * len(pilot_cases)} from the pilot fixture")
 
 
 if __name__ == "__main__":
