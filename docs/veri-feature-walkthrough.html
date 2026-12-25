@@ -167,7 +167,8 @@
         </div>
         <ul class="entry" aria-label="VERI API entry points">
           <li><h3>Guard API</h3><code>POST /v1/guard/input</code><p>Send text and choose <code>strict_pdpa</code> or <code>monitor</code>.</p></li>
-          <li><h3>AI gateway</h3><code>POST /v1/chat/completions</code><p>Route a company AI client through VERI for automatic monitor scans.</p></li>
+          <li><h3>AI gateway</h3><code>POST /v1/chat/completions · POST /v1/files</code><p>Route a company AI client through VERI to scan prompts and inspect file uploads for plain text.</p></li>
+          <li><h3>Outbound gateway connector</h3><code>POST /v1/gateway/outbound</code><p>A managed gateway sends VERI a copy of readable HTTP traffic on configured routes.</p></li>
         </ul>
       </div>
     </section>
@@ -175,7 +176,7 @@
     <section class="section" id="flow">
       <div class="wrap">
         <h2>Request flow</h2>
-        <p class="section-intro">Both entry points use the same detectors. The guard API returns a decision to the caller. The AI gateway uses monitor mode and forwards the request to the configured provider.</p>
+        <p class="section-intro">All entry points use the same detectors. The guard API returns a decision to the caller. Both gateway integrations use monitor mode.</p>
         <div class="paths">
           <div class="path" role="group" aria-label="Guard API flow">
             <div class="step"><strong>App submits text</strong><code>/v1/guard/input</code><p>The caller supplies <code>text</code> and a profile.</p></div>
@@ -185,11 +186,18 @@
             <div class="step"><strong>App applies its policy</strong><code>ALLOW · MASK · BLOCK</code><p>Under strict policy, forward only <code>sanitized_text</code> for allowed or masked requests.</p></div>
           </div>
           <div class="path" role="group" aria-label="AI gateway flow">
-            <div class="step"><strong>AI client submits messages</strong><code>/v1/chat/completions</code><p>Point the managed client at VERI’s <code>/v1</code> base URL.</p></div>
+            <div class="step"><strong>AI client submits content</strong><code>/v1/chat/completions · /v1/files</code><p>Send text messages or upload a file within the configured size limit.</p></div>
             <span class="arrow" aria-hidden="true">→</span>
             <div class="step scan"><strong>VERI scans and audits</strong><code>monitor · LOG_ONLY</code><p>The audit records detection metadata before forwarding.</p></div>
             <span class="arrow" aria-hidden="true">→</span>
-            <div class="step"><strong>Provider receives the prompt</strong><code>VERI_AI_UPSTREAM_URL</code><p>The original message content is sent even when the audit action is <code>BLOCK</code>.</p></div>
+            <div class="step"><strong>Provider receives the content</strong><code>VERI_AI_UPSTREAM_URL</code><p>The original message content or file bytes are sent even when the audit action is <code>BLOCK</code>.</p></div>
+          </div>
+          <div class="path" role="group" aria-label="Outbound gateway flow">
+            <div class="step"><strong>Client uses the managed route</strong><code>Ordinary HTTP request</code><p>The client sends its request to the existing gateway.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step scan"><strong>Gateway sends a readable copy</strong><code>/v1/gateway/outbound</code><p>VERI scans the copy and records coverage and findings in the audit log.</p></div>
+            <span class="arrow" aria-hidden="true">→</span>
+            <div class="step"><strong>Destination receives the request</strong><code>Independent of the monitor result</code><p>The gateway serves the destination’s response to the client.</p></div>
           </div>
         </div>
         <div class="profiles">
@@ -292,7 +300,7 @@
         <div class="runtime">
           <article><h3>Internal domains</h3><p>Set <code>VERI_INTERNAL_DOMAINS</code> to a comma-separated list at startup. With <code>corp.example</code>, <code>db.corp.example</code> matches. <code>corp.example.public.example</code> is outside that domain.</p></article>
           <article><h3>Thai name model</h3><p>Use the Docker <code>person-name</code> target with the frozen model and tokenizer bundle. The walkthrough illustrates a successful match when the model is enabled.</p></article>
-          <article><h3>AI gateway</h3><p>Set <code>VERI_AI_UPSTREAM_URL</code> to your approved provider’s full Chat Completions endpoint. The current gateway supports non-streaming, text-only chat.</p></article>
+          <article><h3>AI gateway</h3><p>Set <code>VERI_AI_UPSTREAM_URL</code> to your approved provider’s full Chat Completions endpoint. Uploads report <code>X-VERI-Scan-Status</code> as <code>scanned</code>, <code>partial</code>, or <code>unscanned</code>.</p></article>
           <article><h3>Audit and health</h3><p>Match <code>X-Request-ID</code> to the audit event. Default audit entries contain actions, types, and counts instead of raw prompts. <code>GET /healthz</code> checks audit storage availability.</p></article>
         </div>
         <div class="commands">

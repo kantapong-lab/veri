@@ -18,6 +18,8 @@ class Config:
     person_name_model_dir: str | None = None
     internal_domains: tuple[str, ...] = ()
     ai_upstream_url: str | None = None
+    ai_max_upload_bytes: int = 16 * 1024 * 1024
+    outbound_gateway_token: str | None = None
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Config":
@@ -33,4 +35,6 @@ class Config:
                 domain for domain in e.get("VERI_INTERNAL_DOMAINS", "").split(",") if domain.strip()
             ),
             ai_upstream_url=e.get("VERI_AI_UPSTREAM_URL") or None,
+            ai_max_upload_bytes=int(e.get("VERI_AI_MAX_UPLOAD_BYTES", d.ai_max_upload_bytes)),
+            outbound_gateway_token=e.get("VERI_OUTBOUND_GATEWAY_TOKEN") or None,
         )
