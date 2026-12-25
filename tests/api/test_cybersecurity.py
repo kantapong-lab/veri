@@ -168,3 +168,37 @@ def test_firewall_policy_findings_only_appear_in_monitor(make_client, text, poli
     strict_spans = [(d["type"], d["span"]) for d in strict["detections"]]
     monitor_spans = [(d["type"], d["span"]) for d in monitor["detections"] if d["type"] != "FIREWALL_POLICY"]
     assert monitor_spans == strict_spans
+
+
+@pytest.mark.parametrize(
+    ("text", "domains", "finding"),
+    [
+        ("Security ticket SEC-42: obsolete TLS policy on reports.corp.example.", ("corp.example",), "obsolete TLS policy"),
+        ("Security ticket SEC-42: obsolete TLS policy on reports.corp.example.", (), None),
+        ('{"scanner":"demo","asset":"10.24.18.7","finding":"Expired TLS certificate"}', (), "Expired TLS certificate"),
+        ("Scanner report\nTarget: 10.24.18.7\nFinding: Unsupported runtime release", (), "Unsupported runtime release"),
+        ('{"scanner":"demo","asset":"www.example.org","finding":"Expired TLS certificate"}', ("corp.example",), None),
+        ('{"scanner":"demo","asset":"10.24.18.7","status":"passed","finding":"Expired TLS certificate"}', (), None),
+        ('{"scanner":"demo","asset":"10.24.18.7","title":"Routine inventory update"}', (), None),
+        ("Public advisory: CVE-2025-81234. Internal asset inventory: reports.corp.example.", ("corp.example",), None),
+        ("Scanner report\nAsset: 10.24.18.7\nFinding: CVE-2025-81234", (), None),
+        ("Scanner report: no obsolete TLS policy found on reports.corp.example.", ("corp.example",), None),
+        ("Incident handoff: maintenance on reports.corp.example is complete.", ("corp.example",), None),
+    ],
+)
+def test_security_finding_requires_internal_asset_and_monitor(make_client, text, domains, finding):
+    client = make_client(internal_domains=domains)
+    response = client.post("/v1/guard/input", json={"text": text, "profile": "monitor"})
+    assert response.status_code == 200
+    monitor = response.json()
+    strict = client.post("/v1/guard/input", json={"text": text, "profile": "strict_pdpa"}).json()
+    assert monitor["action"] == strict["action"]
+    assert monitor["sanitized_text"] == text
+    assert monitor["mask_map"] == {}
+    assert all(d["action"] == "LOG_ONLY" for d in monitor["detections"])
+    assert all(d["type"] != "SECURITY_FINDING" for d in strict["detections"])
+    observed = [
+        text[d["span"]["start"]:d["span"]["end"]]
+        for d in monitor["detections"] if d["type"] == "SECURITY_FINDING"
+    ]
+    assert observed == ([] if finding is None else [finding])

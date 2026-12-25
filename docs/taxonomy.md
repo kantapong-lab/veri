@@ -16,6 +16,7 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 | `INTERNAL_HOST` | high | May disclose private infrastructure | `https://db.corp.example:8443/admin` | Host equals a name in `VERI_INTERNAL_DOMAINS` or is a subdomain of one | `LOG_ONLY` | `MASK` |
 | `PRIVATE_IP` | high | May disclose private infrastructure | `10.24.18.7`, `172.20.14.0/24`, `fd12:3456:789a::/48` | Valid literal or CIDR entirely within an RFC 1918 private IPv4, IPv4-mapped private, or IPv6 unique-local range | `LOG_ONLY` | `MASK` |
 | `FIREWALL_POLICY` | high | May disclose internal access policy | `rule=staging source=workers destination=build action=deny` | Named JSON or key-value rule with an action and scope, or scoped rule change in a change ticket. Evaluated in `monitor`. | `LOG_ONLY` | `ALLOW` |
+| `SECURITY_FINDING` | high | May disclose reported weaknesses on internal systems | `Security ticket SEC-42: obsolete TLS policy on reports.corp.example` | A scanner record or security ticket that associates finding evidence with a detected internal hostname or private IP. Evaluated in `monitor`. | `LOG_ONLY` | `ALLOW` |
 
 `SECRET` also covers credentials in Basic and Bearer authorization headers, cookies, and explicit config assignments. These rules report the credential value span.
 
@@ -31,7 +32,7 @@ Sources of truth: detector rules in `docs/adr/0002-phase1-stack-and-detector-arc
 
 Matches that overlap, directly or through a chain of overlaps, become one detection over the union of their spans, so no matched part stays visible and masking never nests. This applies to every type, including two matches of the same type. Spans that only touch are not merged. An `EMAIL` suppressed inside an SSH public key line is removed before the union.
 
-The union takes the highest-priority type it contains. The order from highest priority is `SECRET`, `CREDIT_CARD`, `INTERNAL_HOST`, `PRIVATE_IP`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`, `PERSON_NAME`, then `FIREWALL_POLICY`. A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
+The union takes the highest-priority type it contains. The order from highest priority is `SECRET`, `CREDIT_CARD`, `INTERNAL_HOST`, `PRIVATE_IP`, `THAI_ID`, `EMAIL`, `BANK_ACCOUNT`, `PHONE`, `PERSON_NAME`, `FIREWALL_POLICY`, then `SECURITY_FINDING`. A union containing a `SECRET` or `CREDIT_CARD` match therefore stays `BLOCK`.
 
 ## Known limitations (Phase 1)
 
