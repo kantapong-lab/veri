@@ -5,6 +5,7 @@ description = "VERI Phase 1: Thai PII and secret regex guardrail (Layer 1)"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi==0.165.0",
+    "python-multipart==0.0.37",
     "uvicorn==0.55.0",
 ]
 

@@ -31,19 +31,22 @@ class AuditLog:
         self,
         request_id: str,
         profile: str,
-        result: GuardResult,
+        result: GuardResult | None,
         text_len: int,
         latency_ms: float,
         *,
         source: str | None = None,
+        scan_status: str | None = None,
+        file_bytes: int | None = None,
     ) -> None:
-        counts = Counter(g.detection.type.value for g in result.detections)
+        detections = result.detections if result is not None else []
+        counts = Counter(g.detection.type.value for g in detections)
         now = datetime.now(timezone.utc)
         event: dict[str, object] = {
             "ts": now.strftime("%Y-%m-%dT%H:%M:%S.") + f"{now.microsecond // 1000:03d}Z",
             "request_id": request_id,
             "profile": profile,
-            "action": result.action.value,
+            "action": result.action.value if result is not None else None,
             "types": sorted(counts),
             "counts": dict(sorted(counts.items())),
             "text_len": text_len,
@@ -52,6 +55,10 @@ class AuditLog:
         }
         if source is not None:
             event["source"] = source
+        if scan_status is not None:
+            event["scan_status"] = scan_status
+        if file_bytes is not None:
+            event["file_bytes"] = file_bytes
         if not self._privacy_mode:
             event["spans"] = [
                 {
@@ -59,7 +66,7 @@ class AuditLog:
                     "start": g.detection.start,
                     "end": g.detection.end,
                 }
-                for g in result.detections
+                for g in detections
             ]
         line = json.dumps(event, ensure_ascii=False, separators=(",", ":")) + "\n"
         try:

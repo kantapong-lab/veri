@@ -44,11 +44,17 @@ Set `VERI_AI_UPSTREAM_URL` to the full Chat Completions endpoint of your approve
 
 This gateway supports buffered, text-only Chat Completions with string messages or text content blocks. It returns a validation error for streaming, tools, images, and other unsupported request fields. Put the service behind your company authentication and rate-limiting gateway before deploying it. [Gateway API and setup](docs/api/ai-gateway.md)
 
+Send files of any extension through `POST /v1/files`, subject to the configured upload size and provider support. VERI scans plain text in `monitor`, forwards the original file bytes, and reports whether the upload was scanned, partially scanned, or unscanned.
+
 Run one Docker test with a local mock provider:
 
 ```powershell
 python scripts/smoke_docker_ai_gateway.py
 ```
+
+## Monitor traffic on a managed internet gateway
+
+The outbound gateway connector lets NGINX mirror readable HTTP requests on approved routes to VERI in `monitor`. Clients continue using the managed gateway. VERI records detection metadata while the gateway forwards the original request to its destination. [Network architecture walkthrough](docs/veri-network-architecture.html) · [Connector setup and Docker verification](docs/api/outbound-gateway.md)
 
 ## Enable Thai person-name detection
 

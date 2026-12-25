@@ -13,6 +13,7 @@ from veri.detectors.internal_hosts import InternalHostDetector
 from .ai_gateway import create_gateway_router
 from .audit import AuditLog
 from .config import Config
+from .outbound_gateway import create_outbound_router
 from .routes import error_response, router
 
 _HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
@@ -21,9 +22,10 @@ _HTTP_CODES = {404: "not_found", 405: "method_not_allowed"}
 class RequestContextMiddleware:
     """Sets request_id, adds X-Request-ID, rejects oversized declared bodies (413)."""
 
-    def __init__(self, app, max_body_bytes: int) -> None:
+    def __init__(self, app, max_body_bytes: int, max_upload_bytes: int) -> None:
         self.app = app
         self.max_body_bytes = max_body_bytes
+        self.max_upload_bytes = max_upload_bytes
 
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
@@ -31,11 +33,12 @@ class RequestContextMiddleware:
             return
         request_id = uuid.uuid4().hex
         scope.setdefault("state", {})["request_id"] = request_id
+        limit = self.max_upload_bytes if scope["path"] == "/v1/files" else self.max_body_bytes
 
         for name, value in scope.get("headers", []):
             if name == b"content-length":
                 try:
-                    too_big = int(value) > self.max_body_bytes
+                    too_big = int(value) > limit
                 except ValueError:
                     too_big = False
                 if too_big:
@@ -75,7 +78,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.internal_hosts = InternalHostDetector(config.internal_domains)
     app.state.config = config
     app.state.audit = AuditLog(config.audit_log_path, config.privacy_mode)
-    app.add_middleware(RequestContextMiddleware, max_body_bytes=config.max_body_bytes)
+    app.add_middleware(
+        RequestContextMiddleware, max_body_bytes=config.max_body_bytes,
+        max_upload_bytes=config.ai_max_upload_bytes if config.ai_upstream_url else config.max_body_bytes,
+    )
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
@@ -110,6 +116,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.include_router(router)
     if config.ai_upstream_url is not None:
         app.include_router(create_gateway_router(config.ai_upstream_url))
+    if config.outbound_gateway_token is not None:
+        app.include_router(create_outbound_router(config.outbound_gateway_token))
     return app
 
 

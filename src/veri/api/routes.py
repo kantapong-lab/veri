@@ -31,7 +31,10 @@ def error_response(
     )
 
 
-def scan_request(text: str, profile: Profile, request: Request, *, source: str | None = None):
+def scan_request(
+    text: str, profile: Profile, request: Request, *, source: str | None = None,
+    scan_status: str | None = None, file_bytes: int | None = None,
+):
     started = time.perf_counter()
     request_id: str = request.state.request_id
     config = request.app.state.config
@@ -65,7 +68,8 @@ def scan_request(text: str, profile: Profile, request: Request, *, source: str |
         mask_map=result.mask_map,
     )
     request.app.state.audit.record(
-        request_id, profile.value, result, len(text), latency_ms, source=source
+        request_id, profile.value, result, len(text), latency_ms,
+        source=source, scan_status=scan_status, file_bytes=file_bytes,
     )
     return response
 

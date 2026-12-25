@@ -26,3 +26,6 @@ jobs:
 
       - name: Run the AI gateway smoke test
         run: python scripts/smoke_docker_ai_gateway.py
+
+      - name: Run the outbound gateway smoke test
+        run: python scripts/smoke_docker_outbound_gateway.py

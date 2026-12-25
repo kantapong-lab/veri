@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A plain-language guide to how VERI monitors outgoing requests on a company network.">
+  <title>How VERI monitors outgoing requests</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f8f7f2;
+      --white: #fff;
+      --ink: #1c2620;
+      --muted: #515d54;
+      --line: #d8ded4;
+      --forest: #173b30;
+      --mint: #c5ef9d;
+      --mint-soft: #e9f3df;
+      --blue: #315390;
+      --blue-soft: #eaf0fb;
+      --body: "Aptos", "Segoe UI", system-ui, sans-serif;
+      --display: "Georgia", "Times New Roman", serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 var(--body); }
+    button, a { font: inherit; }
+    a { color: var(--forest); text-underline-offset: .2em; }
+    :focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2 { font-family: var(--display); font-weight: 500; line-height: 1.04; letter-spacing: -.04em; }
+    h1 { font-size: clamp(3.1rem, 7.7vw, 6rem); max-width: 12ch; }
+    h2 { font-size: clamp(2rem, 4.8vw, 3.5rem); }
+    h3 { font-size: 1.04rem; line-height: 1.3; }
+    .wrap { width: min(100% - 3rem, 71rem); margin-inline: auto; }
+    .skip { position: absolute; top: -5rem; left: 1rem; padding: .65rem 1rem; background: var(--white); z-index: 3; }
+    .skip:focus { top: .5rem; }
+    header { border-bottom: 1px solid var(--line); }
+    .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4rem; }
+    .brand { display: inline-flex; align-items: center; gap: .55rem; color: var(--ink); text-decoration: none; font-weight: 800; letter-spacing: .06em; }
+    .brand-mark { width: 1.8rem; height: 1.8rem; display: grid; place-items: center; border-radius: .45rem; background: var(--forest); color: var(--mint); letter-spacing: 0; }
+    nav { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; }
+    nav a { font-size: .87rem; font-weight: 650; color: var(--muted); text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    .hero { background: var(--forest); color: var(--white); }
+    .hero-inner { display: grid; grid-template-columns: 1.24fr .76fr; align-items: end; gap: clamp(1.4rem, 6vw, 5rem); padding-block: clamp(2.8rem, 7vw, 5.8rem); }
+    .hero .lead { color: #deeee2; font-size: clamp(1rem, 1.7vw, 1.2rem); max-width: 30rem; }
+    .hero a { display: inline-block; margin-top: 1.1rem; padding: .58rem .95rem; border-radius: .4rem; background: var(--mint); color: var(--forest); text-decoration: none; font-weight: 750; }
+    .hero a:hover { background: #daf5c0; }
+    .hero a:focus-visible { outline-color: var(--mint); }
+    .section { padding-block: clamp(2.6rem, 6vw, 4.6rem); border-bottom: 1px solid var(--line); }
+    .intro { max-width: 47rem; margin: .8rem 0 1.5rem; color: var(--muted); }
+    figure { margin: 0; }
+    .map { background: var(--white); border: 1px solid var(--line); border-radius: .9rem; padding: clamp(1rem, 3vw, 1.8rem); }
+    .map-grid { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); align-items: stretch; gap: .5rem; }
+    .node { min-width: 0; border: 1px solid var(--line); border-radius: .55rem; padding: 1rem; }
+    .node p { color: var(--muted); font-size: .88rem; margin-top: .38rem; }
+    .node.main { background: var(--mint-soft); border-color: #c1d5b9; }
+    .node.copy { background: var(--blue-soft); border-color: #c7d5ed; }
+    .node.gateway { background: var(--forest); border-color: var(--forest); color: var(--white); }
+    .node.gateway p { color: #d9ebe1; }
+    .node.work { grid-area: 1 / 1; }
+    .node.gateway { grid-area: 1 / 3; }
+    .node.dest { grid-area: 1 / 5; }
+    .node.veri { grid-area: 3 / 3; }
+    .node.audit { grid-area: 3 / 5; }
+    .arrow { align-self: center; justify-self: center; color: var(--forest); font-weight: 750; font-size: 1.4rem; }
+    .arrow.first { grid-area: 1 / 2; }
+    .arrow.second { grid-area: 1 / 4; }
+    .arrow.audit-arrow { grid-area: 3 / 4; color: var(--blue); }
+    .down { grid-area: 2 / 3; justify-self: center; text-align: center; color: var(--blue); font-size: .78rem; font-weight: 720; }
+    .down::before { display: block; content: "↓"; font-size: 1.4rem; font-weight: 700; line-height: 1.05; }
+    .key { display: flex; flex-wrap: wrap; gap: .55rem 1.15rem; padding: 0; margin: 1.1rem 0 0; list-style: none; }
+    .key li { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); font-size: .82rem; }
+    .key li::before { content: ""; display: inline-block; width: .72rem; height: .72rem; border-radius: .2rem; background: var(--mint-soft); border: 1px solid #93b186; }
+    .key li + li::before { background: var(--blue-soft); border-color: #9bb2dc; }
+    figcaption { margin: .72rem 0 0; color: var(--muted); font-size: .9rem; }
+    .examples { display: grid; grid-template-columns: minmax(12rem, .83fr) minmax(0, 1.17fr); gap: 1rem; }
+    .choices { display: grid; gap: .55rem; align-content: start; }
+    .choice { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: .5rem; padding: .7rem .9rem; text-align: left; font-size: .91rem; font-weight: 700; }
+    .choice:hover { border-color: var(--blue); }
+    .choice[aria-pressed="true"] { background: var(--blue-soft); border-color: var(--blue); color: #1e417b; }
+    .result { border-radius: .65rem; background: var(--white); border: 1px solid var(--line); padding: 1.2rem; }
+    .result p { color: var(--muted); margin-top: .65rem; }
+    .result dl { display: grid; gap: .45rem; margin: .95rem 0 0; }
+    .result dl div { display: grid; grid-template-columns: 7.9rem minmax(0,1fr); gap: .6rem; border-top: 1px solid var(--line); padding-top: .55rem; font-size: .9rem; }
+    .result dt { font-weight: 720; }
+    .result dd { margin: 0; color: var(--muted); }
+    .coverage { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .8rem; }
+    .coverage article { border-top: 3px solid #8fbd78; padding: .85rem .2rem .4rem; }
+    .coverage article:nth-child(2) { border-top-color: #91aadd; }
+    .coverage article:nth-child(3) { border-top-color: #a4aca4; }
+    .coverage p { color: var(--muted); font-size: .91rem; margin-top: .45rem; }
+    .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .65rem; padding-block: 1.3rem 1.8rem; font-size: .86rem; color: var(--muted); }
+    @media (max-width: 680px) {
+      .wrap { width: min(100% - 1.65rem, 71rem); }
+      .hero-inner, .examples, .coverage { grid-template-columns: 1fr; }
+      .hero-inner { gap: 1.15rem; }
+      .node { padding: .78rem; }
+      .node p { font-size: .83rem; }
+    }
+    @media (max-width: 495px) {
+      .header-inner { align-items: start; flex-direction: column; justify-content: center; padding-block: .55rem; gap: .35rem; }
+      .map-grid { grid-template-columns: 1fr; gap: .4rem; }
+      .map-grid > * { grid-area: auto !important; }
+      .arrow { transform: rotate(90deg); line-height: 1; }
+      .down { border-top: 1px dashed #aab9d1; padding-top: .55rem; margin-top: .38rem; width: 100%; }
+      .result dl div { grid-template-columns: 1fr; gap: .2rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    @media print {
+      body, .hero { color: black; background: white; }
+      .hero .lead { color: black; }
+      nav, .hero a, .choices, .skip, .footer a { display: none; }
+      .hero-inner, .section { padding-block: 1rem; }
+      .examples { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap header-inner">
+      <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true">V</span> VERI</a>
+      <nav aria-label="Page sections"><a href="#flow">Network flow</a><a href="#examples">Examples</a><a href="#coverage">Coverage</a></nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="wrap hero-inner">
+        <h1 id="page-title">How VERI monitors outgoing requests</h1>
+        <div>
+          <p class="lead">Employees use their apps as usual. On a route your IT team has set up, the company gateway sends VERI a readable copy to check for sensitive information.</p>
+          <a href="#flow">Follow a request <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <div class="wrap">
+        <h2>Where VERI sits</h2>
+        <p class="intro">Think of the company gateway as the checkpoint an approved request goes through. It forwards the request as usual and sends a copy to VERI for review.</p>
+        <figure aria-label="Network architecture showing the original request and the separate monitor copy">
+          <div class="map">
+            <div class="map-grid">
+              <div class="node main work"><h3>Employee or company app</h3><p>Sends a prompt, form, or message through the usual company route.</p></div>
+              <span class="arrow first" aria-hidden="true">→</span>
+              <div class="node gateway"><h3>Company gateway</h3><p>Routes the request and sends a readable copy for monitoring.</p></div>
+              <span class="arrow second" aria-hidden="true">→</span>
+              <div class="node main dest"><h3>Approved website or service</h3><p>Receives the original request and sends its response back to the app.</p></div>
+              <div class="down">Readable copy from gateway</div>
+              <div class="node copy veri"><h3>VERI monitor</h3><p>Checks the copy for sensitive text and records what it found.</p></div>
+              <span class="arrow audit-arrow" aria-hidden="true">→</span>
+              <div class="node copy audit"><h3>Security audit log</h3><p>Shows finding types, counts, and how much of the copy was scanned.</p></div>
+            </div>
+            <ul class="key" aria-label="Diagram legend"><li>Original request</li><li>Monitoring copy and results</li></ul>
+          </div>
+          <figcaption>In monitor mode, a VERI finding does not stop or change the original request. Employees keep using their normal apps without calling VERI themselves.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <div class="wrap">
+        <h2>What happens in practice</h2>
+        <p class="intro">Choose a scenario to see what reaches the destination and what the security team can review.</p>
+        <div class="examples">
+          <div class="choices" role="group" aria-label="Example scenarios">
+            <button class="choice" type="button" data-case="prompt" aria-pressed="true">Password pasted into an AI prompt</button>
+            <button class="choice" type="button" data-case="form" aria-pressed="false">Private IP entered in a support form</button>
+            <button class="choice" type="button" data-case="file" aria-pressed="false">File whose contents cannot be read</button>
+            <button class="choice" type="button" data-case="outside" aria-pressed="false">App outside the managed route</button>
+          </div>
+          <article class="result" aria-live="polite">
+            <h3 id="case-title">Password pasted into an AI prompt</h3>
+            <p id="case-description">An employee pastes a password into a text prompt on a covered company AI route.</p>
+            <dl>
+              <div><dt>Destination</dt><dd id="case-destination">Receives the original prompt.</dd></div>
+              <div><dt>VERI coverage</dt><dd id="case-coverage">Scanned the readable prompt.</dd></div>
+              <div><dt>Audit log</dt><dd id="case-audit">Records one credential finding without the password value.</dd></div>
+            </dl>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="coverage">
+      <div class="wrap">
+        <h2>What’s covered</h2>
+        <p class="intro">Monitoring can run continuously on configured routes. Coverage depends on which requests pass through the company gateway and what it can read.</p>
+        <div class="coverage">
+          <article><h3>Readable text</h3><p>Text prompts, messages, and form fields can be checked on supported routes. The normal audit log records findings without saving the raw text.</p></article>
+          <article><h3>Partly readable requests</h3><p>VERI can check what it receives as readable text. If a file’s contents are unavailable to this connector, the audit can show partial coverage.</p></article>
+          <article><h3>Outside the route</h3><p>Traffic that never reaches the managed gateway is outside this setup. Encrypted message contents are visible only where an authorized system already has readable access.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer"><span>VERI network architecture</span><a href="#main">Back to top ↑</a></footer>
+
+  <script>
+    const scenarios = {
+      prompt: {
+        title: 'Password pasted into an AI prompt',
+        description: 'An employee pastes a password into a text prompt on a covered company AI route.',
+        destination: 'Receives the original prompt.',
+        coverage: 'Scanned the readable prompt.',
+        audit: 'Records one credential finding without the password value.'
+      },
+      form: {
+        title: 'Private IP entered in a support form',
+        description: 'An employee includes a private network address in a form submitted through a covered company route.',
+        destination: 'Receives the original form.',
+        coverage: 'Scanned the readable form fields.',
+        audit: 'Records a private IP finding without the address value.'
+      },
+      file: {
+        title: 'File whose contents cannot be read',
+        description: 'The gateway can read where the request is going, but the mirrored connector cannot extract this file’s contents.',
+        destination: 'Receives the original upload.',
+        coverage: 'Only the readable request details were scanned.',
+        audit: 'Shows partial coverage. The file contents remain unreviewed.'
+      },
+      outside: {
+        title: 'App outside the managed route',
+        description: 'An app sends a request along a route that has not been connected to VERI.',
+        destination: 'Receives the request through that route.',
+        coverage: 'Outside this monitoring setup.',
+        audit: 'No event arrives because the gateway sent no copy.'
+      }
+    };
+    const buttons = document.querySelectorAll('.choice');
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const scenario = scenarios[button.dataset.case];
+        for (const choice of buttons) choice.setAttribute('aria-pressed', String(choice === button));
+        for (const [key, value] of Object.entries(scenario)) {
+          document.getElementById(`case-${key}`).textContent = value;
+        }
+      });
+    }
+  </script>
+</body>
+</html>

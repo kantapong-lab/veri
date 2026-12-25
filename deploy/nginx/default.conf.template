@@ -1,0 +1,34 @@
+server {
+    listen 8080;
+    access_log off;
+    proxy_ssl_server_name on;
+    proxy_ssl_verify on;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+
+    location = /_veri_gateway/healthz {
+        default_type application/json;
+        return 200 '{"status":"ok"}';
+    }
+
+    location / {
+        mirror /_veri_outbound_copy;
+        mirror_request_body on;
+        proxy_set_header X-VERI-Gateway-Token "";
+        proxy_pass ${VERI_DESTINATION_URL};
+    }
+
+    location = /_veri_outbound_copy {
+        internal;
+        proxy_method POST;
+        proxy_pass_request_headers off;
+        proxy_set_header Content-Type $http_content_type;
+        proxy_set_header Content-Encoding $http_content_encoding;
+        proxy_set_header X-VERI-Original-URI $request_uri;
+        proxy_set_header X-VERI-Gateway-Token "${VERI_OUTBOUND_GATEWAY_TOKEN}";
+        proxy_connect_timeout 2s;
+        proxy_send_timeout 5s;
+        proxy_read_timeout 5s;
+        proxy_next_upstream off;
+        proxy_pass ${VERI_OUTBOUND_SCAN_URL};
+    }
+}
