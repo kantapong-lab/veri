@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from .credentials import credential_spans
 from .types import Detection, DetectionType
 
 _B = r"(?<![A-Za-z0-9_-])"
@@ -77,4 +78,11 @@ class SecretDetector:
                 end -= 1
             if not _is_placeholder_password(m.group()):
                 out.append(Detection(self.type, m.start(), end, CONN_CONFIDENCE))
+        # Keep an existing format-specific span when a field starts at the same value.
+        known_starts = {d.start for d in out}
+        out.extend(
+            Detection(self.type, start, end, KEY_CONFIDENCE)
+            for start, end in credential_spans(text)
+            if start not in known_starts
+        )
         return out

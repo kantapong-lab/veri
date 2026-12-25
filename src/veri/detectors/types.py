@@ -14,6 +14,7 @@ class DetectionType(str, Enum):
     BANK_ACCOUNT = "BANK_ACCOUNT"
     SECRET = "SECRET"
     PERSON_NAME = "PERSON_NAME"
+    INTERNAL_HOST = "INTERNAL_HOST"
 
 
 @dataclass(frozen=True)

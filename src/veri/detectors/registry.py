@@ -22,11 +22,12 @@ DETECTORS: tuple[Detector, ...] = (
 PRIORITY = {
     DetectionType.SECRET: 0,
     DetectionType.CREDIT_CARD: 1,
-    DetectionType.THAI_ID: 2,
-    DetectionType.EMAIL: 3,
-    DetectionType.BANK_ACCOUNT: 4,
-    DetectionType.PHONE: 5,
-    DetectionType.PERSON_NAME: 6,
+    DetectionType.INTERNAL_HOST: 2,
+    DetectionType.THAI_ID: 3,
+    DetectionType.EMAIL: 4,
+    DetectionType.BANK_ACCOUNT: 5,
+    DetectionType.PHONE: 6,
+    DetectionType.PERSON_NAME: 7,
 }
 
 
@@ -54,9 +55,13 @@ def merge_overlaps(detections: list[Detection]) -> list[Detection]:
     return [_union(cluster) for cluster in _clusters(detections)]
 
 
-def scan(text: str, *, person_names: Detector | None = None) -> list[Detection]:
+def scan(
+    text: str, *, person_names: Detector | None = None, internal_hosts: Detector | None = None
+) -> list[Detection]:
     found: list[Detection] = []
-    detectors = DETECTORS if person_names is None else (*DETECTORS, person_names)
-    for det in detectors:
+    for det in DETECTORS:
         found.extend(det.scan(text))
+    for det in (person_names, internal_hosts):
+        if det is not None:
+            found.extend(det.scan(text))
     return merge_overlaps(drop_public_material(text, found))

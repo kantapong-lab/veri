@@ -11,7 +11,7 @@ from pathlib import Path
 
 from veri.detectors.types import DetectionType
 
-from .benchmark import BenchmarkError, check_holdout_floors, load
+from .benchmark import OPTIONAL_TYPES, BenchmarkError, check_holdout_floors, load
 from .metrics import Report, evaluate, fpr_by_tag, memoized, slice_reports
 
 DEFAULT_DATASET = "data/regression_unit.jsonl"
@@ -99,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
 
     failures: list[str] = []
     for s in report.per_type:
+        if s.type in OPTIONAL_TYPES and s.labels == 0 and s.fp == 0:
+            continue
         if s.labels == 0:
             failures.append(f"{s.type}: no labels in the benchmark, cannot be measured")
         elif s.f1 < args.min_f1:

@@ -42,10 +42,10 @@ def guard_input(body: GuardRequest, request: Request):
     person_names = request.app.state.person_names
     if person_names is None and config.person_name_model_dir is not None:
         return error_response(503, "model_unavailable", "Person-name model unavailable", request_id)
-    if person_names is None:
-        result = guard(body.text, body.profile)
-    else:
-        result = guard(body.text, body.profile, person_names=person_names)
+    result = guard(
+        body.text, body.profile, person_names=person_names,
+        internal_hosts=request.app.state.internal_hosts,
+    )
     detections = [
         DetectionOut(
             type=g.detection.type.value,

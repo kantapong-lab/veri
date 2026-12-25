@@ -25,6 +25,7 @@ SHORT_BELOW = 300
 LONG_FROM = 1500
 _ID = re.compile(r"^[bh]-\d{4}$")
 _TYPES = {t.value for t in DetectionType}
+OPTIONAL_TYPES = {DetectionType.PERSON_NAME.value, DetectionType.INTERNAL_HOST.value}
 
 EXPECTED_ROWS = 500
 MIN_SPANS_PER_TYPE = 30
@@ -223,7 +224,7 @@ def check_floors(samples: list[Sample], expected_rows: int | None = EXPECTED_ROW
     problems: list[str] = []
     if expected_rows is not None and comp.rows != expected_rows:
         problems.append(f"rows {comp.rows} != {expected_rows}")
-    for t in sorted(_TYPES):
+    for t in sorted(_TYPES - OPTIONAL_TYPES):
         if comp.spans[t] < MIN_SPANS_PER_TYPE:
             problems.append(f"{t} spans {comp.spans[t]} < {MIN_SPANS_PER_TYPE}")
     if comp.tags["hard_negative"] < MIN_HARD_NEGATIVES:

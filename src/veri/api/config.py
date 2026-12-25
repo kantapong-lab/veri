@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 def _bool(value: str) -> bool:
@@ -16,6 +16,7 @@ class Config:
     audit_log_path: str = "audit/audit.jsonl"
     privacy_mode: bool = True
     person_name_model_dir: str | None = None
+    internal_domains: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Config":
@@ -27,4 +28,7 @@ class Config:
             audit_log_path=e.get("VERI_AUDIT_LOG_PATH", d.audit_log_path),
             privacy_mode=_bool(e.get("VERI_PRIVACY_MODE", "true")),
             person_name_model_dir=e.get("VERI_PERSON_NAME_MODEL_DIR") or None,
+            internal_domains=tuple(
+                domain for domain in e.get("VERI_INTERNAL_DOMAINS", "").split(",") if domain.strip()
+            ),
         )

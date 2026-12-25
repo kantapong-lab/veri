@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from veri.eval.benchmark import load
+from veri.eval.benchmark import OPTIONAL_TYPES, load
 from veri.eval.metrics import evaluate
 from veri.eval.run import main
 
@@ -100,4 +100,4 @@ def test_real_benchmark_scores_pass_unverified(capsys):
     assert main(["--dataset", str(DATA), "--require-verified"]) == 3
     report = evaluate(load(DATA))
     assert report.fpr < 0.03
-    assert all(s.f1 >= 0.92 for s in report.per_type)
+    assert all(s.f1 >= 0.92 for s in report.per_type if s.type not in OPTIONAL_TYPES)

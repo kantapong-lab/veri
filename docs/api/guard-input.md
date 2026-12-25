@@ -1,6 +1,6 @@
 # API: POST /v1/guard/input and GET /healthz
 
-Phase 1 backend API. Screens one prompt for Thai PII and secrets. No authentication and no rate limit in Phase 1; put a gateway in front before any deployment (ADR 0002).
+The API screens one prompt for Thai PII, secrets, and configured internal hostnames and URLs. Put an authenticating, rate-limiting gateway in front of the API before deployment (ADR 0002).
 
 Sources: `.team/veri-phase1/contract/endpoints/guard-input.md`, `.team/veri-phase1/contract/endpoints/healthz.md`, `src/veri/api/routes.py`, `src/veri/api/schemas.py`, `src/veri/api/app.py`, `src/veri/api/audit.py`.
 
@@ -37,7 +37,7 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 | `action` | `ALLOW`, `LOG_ONLY`, `MASK`, `BLOCK` | most severe detection action; no detections gives `ALLOW` |
 | `latency_ms` | number | handler time, 3 decimals |
 | `detections` | array | sorted by `span.start`, no overlaps |
-| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET` or `PERSON_NAME` |
+| `detections[].type` | string | `THAI_ID`, `PHONE`, `EMAIL`, `CREDIT_CARD`, `BANK_ACCOUNT`, `SECRET`, `PERSON_NAME` or `INTERNAL_HOST` |
 | `detections[].confidence` | number | fixed per type |
 | `detections[].span` | object | `{start, end}` in Unicode code points of the original `text`; end exclusive. UTF-16 clients must convert |
 | `detections[].action` | string | per-detection action from the profile table |
@@ -55,10 +55,16 @@ curl -s -X POST http://localhost:8000/v1/guard/input \
 
 | Type | `strict_pdpa` | `monitor` |
 |---|---|---|
-| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME` | MASK | LOG_ONLY |
+| `THAI_ID`, `PHONE`, `EMAIL`, `BANK_ACCOUNT`, `PERSON_NAME`, `INTERNAL_HOST` | MASK | LOG_ONLY |
 | `CREDIT_CARD`, `SECRET` | BLOCK | LOG_ONLY |
 
 Under `monitor` the text is never changed, and the top-level `action` is what `strict_pdpa` would return.
+
+### Cybersecurity detection
+
+- `SECRET` covers pasted Basic or Bearer `Authorization` and `Proxy-Authorization` values, `Cookie` values, the first cookie value in `Set-Cookie`, and common password, API-key, client-secret, and token assignments. Assignments support `=` and `:` with quoted or unquoted scalar values, indented YAML block scalars, and adjacent Kubernetes `env` list fields `name` and `value`. The contextual detector skips empty values, placeholders such as `[REDACTED]`, simple environment-variable references such as `${API_KEY}`, `pagination.token` fields, and `theme` cookies with the values `dark`, `light`, `system`, or `auto`.
+- `VERI_INTERNAL_DOMAINS` is read at startup. Entries are comma-separated ASCII DNS names, including punycode when needed. Matching is case-insensitive and uses whole DNS labels. For `corp.example`, `db.corp.example` matches and `corp.example.public.example` does not. An empty list disables the detector. Invalid entries fail startup.
+- `INTERNAL_HOST` covers standalone names, hostnames in SCP-style remotes, and URLs whose host matches the list. A URL match includes its path, query and fragment. If the same span contains a detected secret, the block action wins.
 
 ### Placeholders
 

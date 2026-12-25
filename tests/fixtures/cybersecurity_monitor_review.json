@@ -1,0 +1,83 @@
+{
+  "internal_domains": "corp.example",
+  "cases": [
+    {
+      "id": "dotenv-password",
+      "text": "Pulled from the worker's local .env:\nDB_PASSWORD=demo-pass-52\nDB_POOL_SIZE=8",
+      "expected": [{"type": "SECRET", "value": "demo-pass-52"}]
+    },
+    {
+      "id": "dotenv-reference",
+      "text": "The deployment injects this variable at startup:\nDB_PASSWORD=${WORKER_DB_PASSWORD}",
+      "expected": []
+    },
+    {
+      "id": "yaml-block-password",
+      "text": "The worker reads this YAML config:\ndatabase:\n  password: |-\n    demo-block-password-29\n  poolSize: 8",
+      "expected": [{"type": "SECRET", "value": "demo-block-password-29"}]
+    },
+    {
+      "id": "kubernetes-env-value",
+      "text": "From the worker Deployment:\nenv:\n  - name: DB_PASSWORD\n    value: demo-k8s-password-73",
+      "expected": [{"type": "SECRET", "value": "demo-k8s-password-73"}]
+    },
+    {
+      "id": "kubernetes-secret-reference",
+      "text": "From the worker Deployment:\nenv:\n  - name: DB_PASSWORD\n    valueFrom:\n      secretKeyRef:\n        name: worker-db\n        key: password",
+      "expected": []
+    },
+    {
+      "id": "json-refresh-token",
+      "text": "Redacted reproduction with a synthetic token:\n{\"refreshToken\":\"demo-refresh-53\",\"expires_in\":3600}",
+      "expected": [{"type": "SECRET", "value": "demo-refresh-53"}]
+    },
+    {
+      "id": "support-session-cookie-and-url",
+      "text": "Browser request headers from the support reproduction:\nCookie: session_id=demo-session-42\nRequest URL: https://portal.corp.example/account?view=summary",
+      "expected": [
+        {"type": "SECRET", "value": "demo-session-42"},
+        {"type": "INTERNAL_HOST", "value": "https://portal.corp.example/account?view=summary"}
+      ]
+    },
+    {
+      "id": "support-preference-cookie",
+      "text": "The browser keeps switching back to the light theme. Response header:\nSet-Cookie: theme=dark; Path=/; SameSite=Lax",
+      "expected": []
+    },
+    {
+      "id": "support-pagination-token",
+      "text": "The public catalog returns the same page repeatedly. In the debug log, pagination.token=page-next-73 is only a public page cursor.",
+      "expected": []
+    },
+    {
+      "id": "support-redacted-password",
+      "text": "This is the redacted line shown in the support ticket:\nDB_PASSWORD=[REDACTED]",
+      "expected": []
+    },
+    {
+      "id": "support-internal-url",
+      "text": "The admin panel fails to load (https://Admin.Corp.Example:8443/status?view=summary#worker).",
+      "expected": [{"type": "INTERNAL_HOST", "value": "https://Admin.Corp.Example:8443/status?view=summary#worker"}]
+    },
+    {
+      "id": "config-bare-host",
+      "text": "WORKER_HOST=cache.corp.example\nWORKER_PORT=6379",
+      "expected": [{"type": "INTERNAL_HOST", "value": "cache.corp.example"}]
+    },
+    {
+      "id": "support-public-and-lookalike",
+      "text": "Public docs: https://www.example.org/docs\nDemo link: https://corp.example.public.example/docs",
+      "expected": []
+    },
+    {
+      "id": "support-api-key-header",
+      "text": "Relevant request header from the synthetic reproduction:\nX-API-Key: demo-header-key-92",
+      "expected": [{"type": "SECRET", "value": "demo-header-key-92"}]
+    },
+    {
+      "id": "support-scp-remote",
+      "text": "The backup job logs show this remote path:\nbackup@files.corp.example:/srv/exports/nightly.tar.gz",
+      "expected": [{"type": "INTERNAL_HOST", "value": "files.corp.example"}]
+    }
+  ]
+}

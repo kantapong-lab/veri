@@ -1,0 +1,25 @@
+name: Docker smoke test
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  docker-smoke:
+    name: Guard API smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6.2.0
+        with:
+          python-version-file: .python-version
+
+      - name: Run the Docker smoke test
+        run: python scripts/smoke_docker_guard.py
